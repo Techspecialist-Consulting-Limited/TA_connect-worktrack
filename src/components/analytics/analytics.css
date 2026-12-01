@@ -1,4 +1,6 @@
-.tabs { display: flex; gap: 4px; overflow-x: auto; margin-top: -8px; border-bottom: 1px solid var(--border); }
+/* On a phone the tabs are swiped; a bar under them would only add clutter. */
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-top: -8px; border-bottom: 1px solid var(--border); }
+.tabs::-webkit-scrollbar { display: none; }
 .tabs a { padding: 10px 16px 11px; border-bottom: 2.5px solid transparent; color: var(--secondary); font-size: 14.5px; font-weight: 550; text-decoration: none; white-space: nowrap; }
 .tabs a:hover { color: var(--text); }
 .tabs a[aria-current="page"] { border-bottom-color: var(--accent); color: var(--text); font-weight: 650; }

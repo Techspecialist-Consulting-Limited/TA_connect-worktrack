@@ -61,6 +61,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .spin { animation: spin 900ms linear infinite; }
 @keyframes spin { to { rotate: 1turn; } }
 
+/* Scrolling: slim bars with no arrow buttons, and only one at a time. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: #aeb2bf content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: #868b9a; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #aeb2bf transparent; }
+}
+/* While a window is open the page behind it neither scrolls nor shows its own bar. */
+html:has(dialog:modal) { overflow: hidden; }
+
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-card); font-size: 14px; font-weight: 550; line-height: 1.2; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .btn:hover { border-color: #b3b7c3; background: var(--faint); }
