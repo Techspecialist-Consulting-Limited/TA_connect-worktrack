@@ -1,11 +1,18 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import { requireLocalDatabase } from "../env/local-only.mjs";
+import { attachDatabasePool } from "@vercel/functions";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import { connectionSettings } from "../env/database.mjs";
 import * as schema from "./schema";
 
 function connect() {
-  const client = postgres(requireLocalDatabase(process.env.DATABASE_URL), { ssl: false, max: 8, onnotice: () => {} });
-  return drizzle(client, { schema });
+  // Neon's pooled address (DATABASE_URL) when hosted; the local server on a laptop. The wait
+  // allows for a Neon compute that is waking up.
+  const pool = new Pool({ ...connectionSettings(process.env.DATABASE_URL), max: 8, connectionTimeoutMillis: 15_000 });
+  // An idle connection closed by the server must not stop the application.
+  pool.on("error", (error) => console.error("[database]", error.message));
+  // Lets Vercel close idle connections before a function is suspended.
+  if (process.env.VERCEL) attachDatabasePool(pool);
+  return drizzle(pool, { schema });
 }
 
 type Db = ReturnType<typeof connect>;

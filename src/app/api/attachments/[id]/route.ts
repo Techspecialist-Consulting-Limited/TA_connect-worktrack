@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { currentViewer } from "@/lib/auth/session";
 import { canPreview } from "@/lib/attachments";
 import { db, schema } from "@/lib/db";
+import { openFile, removeFiles, usesObjectStorage } from "@/lib/files/storage";
 
 const { attachments, attachmentContents, workLogs } = schema;
 const refuse = (status: number, message: string) => Response.json({ ok: false, message }, { status });
@@ -19,18 +20,30 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const [row] = await db
     .select({ file: attachments, content: attachmentContents.content, deletedAt: workLogs.deletedAt })
     .from(attachments)
-    .innerJoin(attachmentContents, eq(attachmentContents.attachmentId, attachments.id))
+    .leftJoin(attachmentContents, eq(attachmentContents.attachmentId, attachments.id))
     .leftJoin(workLogs, eq(workLogs.id, attachments.workLogId))
     .where(eq(attachments.id, id))
     .limit(1);
   const allowed = row && !row.deletedAt && (row.file.userId === viewer.id || (viewer.role === "executive" && row.file.workLogId));
   if (!allowed) return refuse(404, "File not found.");
 
+  // The contents are in the database on a laptop and in object storage when hosted.
+  let body: BodyInit | null = row.content ? new Uint8Array(row.content) : null;
+  if (!body && usesObjectStorage()) {
+    try {
+      body = await openFile(id);
+    } catch (error) {
+      console.error("[storage]", error);
+      return refuse(502, "The file could not be fetched. Try again.");
+    }
+  }
+  if (!body) return refuse(404, "File not found.");
+
   const inline = canPreview(row.file.mimeType) && new URL(request.url).searchParams.get("download") === null;
-  return new Response(new Uint8Array(row.content), {
+  return new Response(body, {
     headers: {
       "Content-Type": row.file.mimeType,
-      "Content-Length": String(row.content.length),
+      "Content-Length": String(row.file.sizeBytes),
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(row.file.fileName)}`,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
@@ -49,5 +62,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     .delete(attachments)
     .where(and(eq(attachments.id, id), eq(attachments.userId, viewer.id), isNull(attachments.workLogId)))
     .returning({ id: attachments.id });
-  return removed.length ? Response.json({ ok: true }) : refuse(404, "File not found.");
+  if (!removed.length) return refuse(404, "File not found.");
+  await removeFiles([id]);
+  return Response.json({ ok: true });
 }

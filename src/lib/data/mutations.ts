@@ -8,6 +8,7 @@ import type { Viewer } from "../auth/session";
 import { MAX_FILES_PER_RECORD } from "../attachments";
 import { lagosToday } from "../dates";
 import { db, schema } from "../db";
+import { removeFiles } from "../files/storage";
 import { hours } from "../format";
 import { LIMITS, validateWorkLog, type FieldErrors, type WorkLogInput } from "../work-log";
 
@@ -55,7 +56,9 @@ export async function saveWorkLog(viewer: Viewer, input: WorkLogInput): Promise<
   const fileIds = [...new Set(input.attachmentIds)];
   if (!UUID.test(input.programmeId) || !fileIds.every((id) => UUID.test(id))) return { ok: false, message: "Something in the form is not valid." };
 
-  return change(viewer.id, async (tx) => {
+  // Files taken off the record; their stored contents go once the change is committed.
+  let removedFiles: string[] = [];
+  const result = await change(viewer.id, async (tx) => {
     const current = input.id ? await ownRecord(tx, viewer, input.id, input.version) : null;
 
     const [programme] = await tx.select().from(programmes).where(eq(programmes.id, input.programmeId)).limit(1);
@@ -96,7 +99,8 @@ export async function saveWorkLog(viewer: Viewer, input: WorkLogInput): Promise<
     }
     const removed = [eq(attachments.workLogId, saved.id)];
     if (fileIds.length) removed.push(notInArray(attachments.id, fileIds));
-    const dropped = await tx.delete(attachments).where(and(...removed)).returning({ fileName: attachments.fileName });
+    const dropped = await tx.delete(attachments).where(and(...removed)).returning({ id: attachments.id, fileName: attachments.fileName });
+    removedFiles = dropped.map((file) => file.id);
 
     await tx.insert(auditEvents).values({
       actorId: viewer.id,
@@ -108,6 +112,8 @@ export async function saveWorkLog(viewer: Viewer, input: WorkLogInput): Promise<
     });
     return saved.id;
   });
+  if (result.ok) await removeFiles(removedFiles);
+  return result;
 }
 
 export async function deleteWorkLog(viewer: Viewer, id: string, version: number): Promise<Result> {

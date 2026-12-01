@@ -1,11 +1,11 @@
 /**
- * This demonstration uses a database on this computer and nothing else. Every connection,
- * from the app or a script, passes through here, so it can never reach a hosted database.
+ * Whether an address is a database on this computer. The laptop demonstration and every script
+ * that creates or deletes a database rely on this; see database.mjs for what the app accepts.
  */
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 /** Query parameters that could send a connection somewhere other than the address shown. */
-const REDIRECTING_PARAMS = ["host", "hostname", "port", "user", "username", "database", "db", "options"];
+export const REDIRECTING_PARAMS = ["host", "hostname", "port", "user", "username", "database", "db", "options"];
 
 /** @param {string | undefined} value */
 export function isLocalDatabase(value) {

@@ -9,7 +9,8 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { hashPassword } from "../src/lib/auth/password.ts";
 import * as schema from "../src/lib/db/schema.ts";
-import { requireLocalDatabase } from "../src/lib/env/local-only.mjs";
+import { scriptDatabase } from "../src/lib/env/database.mjs";
+import { putFile, usesObjectStorage } from "../src/lib/files/storage.ts";
 import { DEFAULT_SCHEDULE } from "../src/lib/schedule.ts";
 import { PROGRAMMES, readDemoData, stableId } from "./demo/data.ts";
 
@@ -32,7 +33,8 @@ function passwords(): Record<string, string> {
 }
 
 const data = readDemoData(join(root, "demo-data"));
-const client = postgres(requireLocalDatabase(process.env.DATABASE_URL), { ssl: false, max: 1, onnotice: () => {} });
+const { url, ssl } = scriptDatabase(process.env);
+const client = postgres(url, { ssl, max: 1, onnotice: () => {} });
 const db = drizzle(client, { schema });
 
 try {
@@ -43,6 +45,12 @@ try {
     const secret = passwords();
     const hashes = new Map<string, string>();
     for (const [key, value] of Object.entries(secret)) hashes.set(key, await hashPassword(value));
+
+    // Files go to object storage first: if that fails the database stays empty and this can run again.
+    const hosted = usesObjectStorage();
+    if (hosted) {
+      for (let i = 0; i < data.files.length; i += 8) await Promise.all(data.files.slice(i, i + 8).map((file) => putFile(file.id, file.content, file.mimeType)));
+    }
 
     await db.transaction(async (tx) => {
       const batch = async <T,>(rows: T[], insert: (part: T[]) => Promise<unknown>, size = 400) => {
@@ -72,7 +80,7 @@ try {
       await batch(data.files, (part) =>
         tx.insert(schema.attachments).values(part.map(({ content, ...file }) => ({ ...file, sizeBytes: content.length })))
       );
-      await batch(data.files, (part) =>
+      if (!hosted) await batch(data.files, (part) =>
         tx.insert(schema.attachmentContents).values(part.map((file) => ({ attachmentId: file.id, content: file.content })))
       );
     });

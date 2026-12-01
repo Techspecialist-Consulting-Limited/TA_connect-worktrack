@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { contentMatches, fileProblem, MAX_FILE_BYTES } from "../src/lib/attachments.ts";
 import { hashPassword, verifyPassword } from "../src/lib/auth/password.ts";
 import { clearFailures, isThrottled, recordFailure } from "../src/lib/auth/throttle.ts";
+import { connectionSettings, databaseTarget, scriptDatabase } from "../src/lib/env/database.mjs";
 import { isLocalDatabase, requireLocalDatabase } from "../src/lib/env/local-only.mjs";
 import { validateWorkLog, type WorkLogInput } from "../src/lib/work-log.ts";
 
@@ -69,4 +70,29 @@ test("only a database on this computer is accepted", () => {
     assert.equal(isLocalDatabase(address), false);
     assert.throws(() => requireLocalDatabase(address));
   }
+});
+
+test("the app accepts this computer or Neon over an encrypted connection, and nothing else", () => {
+  const neon = "postgresql://u:p@ep-x-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
+  assert.equal(databaseTarget(neon), "neon");
+  assert.equal(databaseTarget("postgres://u:p@127.0.0.1:54339/db"), "local");
+  for (const address of [
+    "postgresql://u:p@ep-x.us-east-2.aws.neon.tech/neondb",
+    "postgresql://u:p@ep-x.us-east-2.aws.neon.tech/neondb?sslmode=disable",
+    "postgresql://u:p@neon.tech.example.com/neondb?sslmode=require",
+    "postgresql://u:p@db.abc.supabase.co:5432/postgres?sslmode=require",
+    "postgresql://u:p@ep-x.aws.neon.tech/neondb?sslmode=require&host=elsewhere.example.com",
+    undefined,
+  ]) {
+    assert.equal(databaseTarget(address), null);
+    assert.throws(() => connectionSettings(address));
+  }
+  assert.deepEqual(connectionSettings(neon).ssl, { rejectUnauthorized: true });
+});
+
+test("setup scripts reach Neon only when asked, and over the direct address", () => {
+  const env = { DATABASE_URL: "postgres://u:p@127.0.0.1:54339/db", DATABASE_URL_UNPOOLED: "postgresql://u:p@ep-x.aws.neon.tech/neondb?sslmode=require" };
+  assert.equal(scriptDatabase(env).url, env.DATABASE_URL);
+  assert.equal(scriptDatabase({ ...env, TACONNECT_TARGET: "neon" }).url, env.DATABASE_URL_UNPOOLED);
+  assert.throws(() => scriptDatabase({ DATABASE_URL: env.DATABASE_URL_UNPOOLED }));
 });

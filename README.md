@@ -1,6 +1,6 @@
 # TA Connect WorkTrack (demonstration)
 
-Staff record daily work; timesheets are generated from it; executives see who has reported, read the work and its evidence, and analyse it. All people and records are made up. Everything runs on this computer.
+Staff record daily work; timesheets are generated from it; executives see who has reported, read the work and its evidence, and analyse it. All people and records are made up. It runs on this computer, or against a Neon database and file storage.
 
 ## Run it
 
@@ -20,6 +20,25 @@ The first page is the public landing page; **Sign in** opens a card in the middl
 Sign-ins are written to `demo-logins.txt` (not committed): a featured staff account, the executive, and one shared password for the other staff accounts. A reset keeps the same passwords.
 
 Use only one of `demo` or `dev` at a time.
+
+## Neon
+
+A second, hosted copy: PostgreSQL and a private file bucket (`uploads`, declared in `neon.ts`) in the Neon project `worktrack-TA-connect`. Settings are in `.env` (from `neon env pull`, never committed). The laptop demo is unaffected: it uses `.env.local`, which takes precedence.
+
+| Command | What it does |
+|---|---|
+| `neon login`, then `neon env pull` | Fetch the settings on a new computer |
+| `neon deploy` | Create the services declared in `neon.ts` |
+| `npm run neon:setup` | Create the tables; load `demo-data/` only into an empty database |
+| `npm run neon:start` | Build and run here against Neon, at http://localhost:3300 |
+
+- The app uses `DATABASE_URL` (pooled) through `pg`; setup scripts use `DATABASE_URL_UNPOOLED`. It accepts no other hosted database.
+- With the Neon database, attached files are kept in object storage; on a laptop, in PostgreSQL. Downloads always go through the app, which checks who is asking.
+- Sign-ins are the same as in `demo-logins.txt`.
+
+### Deploying to Vercel (not yet done)
+
+Set `DATABASE_URL`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (from `.env`) and a new `AUTH_SECRET`. Run the functions in Cleveland (`cle1`), next to the database. Vercel accepts requests up to 4.5 MB by default, so larger attachments (the app allows 10 MB) will fail there until uploads go straight to storage or the limit is lowered.
 
 ## Data
 
