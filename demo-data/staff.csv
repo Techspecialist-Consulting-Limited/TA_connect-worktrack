@@ -1,0 +1,38 @@
+staff_id,full_name,email,role,job_title,department,programmes
+TAC-D001,Amara Okafor,amara.okafor@demo.taconnect.test,Staff,Programme Officer,Programmes,EMBRACE;MNH Systems Strengthening (Borno and Gombe)
+TAC-D002,Tobechi Nwosu,tobechi.nwosu@demo.taconnect.test,Staff,Programme Lead,Programmes,EMBRACE;MNH Systems Strengthening (Borno and Gombe);RMNCHN Innovations & Health Reform Acceleration
+TAC-D003,Zainab Danjuma,zainab.danjuma@demo.taconnect.test,Staff,Technical Advisor,Programmes,EMBRACE;TEAM-OB/NEO;MNH Systems Strengthening (Borno and Gombe)
+TAC-D004,Kelechi Ezeani,kelechi.ezeani@demo.taconnect.test,Staff,Programme Officer,Programmes,TEAM-OB/NEO;MNH Systems Strengthening (Borno and Gombe)
+TAC-D005,Nafisa Garba,nafisa.garba@demo.taconnect.test,Staff,Field Coordinator,Programmes,EMBRACE;TEAM-OB/NEO;MNH Systems Strengthening (Borno and Gombe)
+TAC-D006,Ifeoluwa Adediran,ifeoluwa.adediran@demo.taconnect.test,Staff,Programme Officer,Programmes,RMNCHN Innovations & Health Reform Acceleration;Support to Safe Motherhood Unit - FMOH
+TAC-D007,Chisom Nnaji,chisom.nnaji@demo.taconnect.test,Staff,Technical Advisor,Programmes,RMNCHN Innovations & Health Reform Acceleration;Group Antenatal Care (G-ANC)
+TAC-D008,Mariam Lawal,mariam.lawal@demo.taconnect.test,Staff,Programme Officer,Programmes,EMBRACE;Support to Safe Motherhood Unit - FMOH;Group Antenatal Care (G-ANC)
+TAC-D009,Damilare Oyetunji,damilare.oyetunji@demo.taconnect.test,Staff,Field Coordinator,Programmes,EMBRACE;MNH Systems Strengthening (Borno and Gombe);Group Antenatal Care (G-ANC)
+TAC-D010,Hajara Bako,hajara.bako@demo.taconnect.test,Staff,Programme Associate,Programmes,TEAM-OB/NEO;Support to Safe Motherhood Unit - FMOH
+TAC-D011,Nkem Nwafor,nkem.nwafor@demo.taconnect.test,Staff,Monitoring and Evaluation Lead,Monitoring and Evaluation,EMBRACE;MNH Systems Strengthening (Borno and Gombe);RMNCHN Innovations & Health Reform Acceleration
+TAC-D012,Sadiq Abubakar,sadiq.abubakar@demo.taconnect.test,Staff,Data Analyst,Monitoring and Evaluation,EMBRACE;TEAM-OB/NEO;MNH Systems Strengthening (Borno and Gombe)
+TAC-D013,Yetunde Akinola,yetunde.akinola@demo.taconnect.test,Staff,Monitoring Officer,Monitoring and Evaluation,EMBRACE;MNH Systems Strengthening (Borno and Gombe);Group Antenatal Care (G-ANC)
+TAC-D014,Chidera Onuoha,chidera.onuoha@demo.taconnect.test,Staff,Data Quality Officer,Monitoring and Evaluation,EMBRACE;MNH Systems Strengthening (Borno and Gombe);Support to Safe Motherhood Unit - FMOH
+TAC-D015,Bilkisu Adamu,bilkisu.adamu@demo.taconnect.test,Staff,Monitoring and Evaluation Officer,Monitoring and Evaluation,TEAM-OB/NEO;RMNCHN Innovations & Health Reform Acceleration;Group Antenatal Care (G-ANC)
+TAC-D016,Tari Ebiye,tari.ebiye@demo.taconnect.test,Staff,Reporting Analyst,Monitoring and Evaluation,EMBRACE;RMNCHN Innovations & Health Reform Acceleration;Support to Safe Motherhood Unit - FMOH
+TAC-D017,Oluwaseyi Afolayan,oluwaseyi.afolayan@demo.taconnect.test,Staff,Finance Lead,Finance,EMBRACE;RMNCHN Innovations & Health Reform Acceleration;Internal Operations
+TAC-D018,Uchechi Ekwueme,uchechi.ekwueme@demo.taconnect.test,Staff,Finance Officer,Finance,MNH Systems Strengthening (Borno and Gombe);Group Antenatal Care (G-ANC);Internal Operations
+TAC-D019,Halima Sani,halima.sani@demo.taconnect.test,Staff,Accounts Officer,Finance,EMBRACE;TEAM-OB/NEO;Internal Operations
+TAC-D020,Iniobong Udoh,iniobong.udoh@demo.taconnect.test,Staff,Finance Associate,Finance,Support to Safe Motherhood Unit - FMOH;Internal Operations
+TAC-D021,Abdulmalik Yakubu,abdulmalik.yakubu@demo.taconnect.test,Staff,Financial Reporting Officer,Finance,EMBRACE;MNH Systems Strengthening (Borno and Gombe);Internal Operations
+TAC-D022,Temilade Ogunleye,temilade.ogunleye@demo.taconnect.test,Staff,Grants Lead,Grants and Partnerships,EMBRACE;RMNCHN Innovations & Health Reform Acceleration;Internal Operations
+TAC-D023,Chinonso Ibe,chinonso.ibe@demo.taconnect.test,Staff,Partnerships Officer,Grants and Partnerships,EMBRACE;MNH Systems Strengthening (Borno and Gombe);Group Antenatal Care (G-ANC)
+TAC-D024,Rahila Usman,rahila.usman@demo.taconnect.test,Staff,Grants Officer,Grants and Partnerships,EMBRACE;TEAM-OB/NEO;Support to Safe Motherhood Unit - FMOH
+TAC-D025,Ebiere Diri,ebiere.diri@demo.taconnect.test,Staff,Partnerships Associate,Grants and Partnerships,RMNCHN Innovations & Health Reform Acceleration;Support to Safe Motherhood Unit - FMOH;Group Antenatal Care (G-ANC)
+TAC-D026,Olamide Adeyinka,olamide.adeyinka@demo.taconnect.test,Staff,Grants Associate,Grants and Partnerships,EMBRACE;MNH Systems Strengthening (Borno and Gombe);Internal Operations
+TAC-D027,Aminat Oladipo,aminat.oladipo@demo.taconnect.test,Staff,Operations Lead,Operations,EMBRACE;MNH Systems Strengthening (Borno and Gombe);Internal Operations
+TAC-D028,Emeka Nwankwo,emeka.nwankwo@demo.taconnect.test,Staff,IT Support Officer,Operations,Internal Operations
+TAC-D029,Auwal Ibrahim,auwal.ibrahim@demo.taconnect.test,Staff,Logistics Officer,Operations,EMBRACE;TEAM-OB/NEO;Internal Operations
+TAC-D030,Ijeoma Madu,ijeoma.madu@demo.taconnect.test,Staff,Operations Officer,Operations,MNH Systems Strengthening (Borno and Gombe);Group Antenatal Care (G-ANC);Internal Operations
+TAC-D031,Ekemini Akpan,ekemini.akpan@demo.taconnect.test,Staff,Administrative Associate,Operations,Internal Operations
+TAC-D032,Rukayat Salawu,rukayat.salawu@demo.taconnect.test,Staff,Procurement Officer,Operations,EMBRACE;RMNCHN Innovations & Health Reform Acceleration;Internal Operations
+TAC-D033,Nneka Ezenwa,nneka.ezenwa@demo.taconnect.test,Staff,Communications Lead,Communications,EMBRACE;RMNCHN Innovations & Health Reform Acceleration;Internal Operations
+TAC-D034,Farida Mohammed,farida.mohammed@demo.taconnect.test,Staff,Communications Officer,Communications,EMBRACE;MNH Systems Strengthening (Borno and Gombe);Group Antenatal Care (G-ANC)
+TAC-D035,Ayomide Adebisi,ayomide.adebisi@demo.taconnect.test,Staff,Content Associate,Communications,TEAM-OB/NEO;Support to Safe Motherhood Unit - FMOH;Internal Operations
+TAC-D036,Tamuno Briggs,tamuno.briggs@demo.taconnect.test,Staff,Knowledge Management Officer,Communications,EMBRACE;MNH Systems Strengthening (Borno and Gombe);RMNCHN Innovations & Health Reform Acceleration
+TAC-E001,Folake Nworie,folake.nworie@demo.taconnect.test,Executive,Executive Director,,

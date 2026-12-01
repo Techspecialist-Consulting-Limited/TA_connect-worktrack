@@ -1,0 +1,104 @@
+/* Everything that opens above the page: dropdowns, calendar, menus, windows, confirmations. */
+
+/* Dropdown button */
+.select { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 7px 10px 7px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-card); font-size: 14px; text-align: left; cursor: pointer; }
+.select:hover { border-color: #b3b7c3; }
+.select[aria-expanded="true"] { border-color: var(--accent); outline: 3px solid var(--accent-tint); }
+.select[aria-invalid="true"], .select[data-invalid] { border-color: var(--blocked); }
+.select svg { flex: none; color: var(--muted); }
+.select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-value.is-placeholder { color: var(--muted); }
+.select-caret { margin-left: auto; }
+
+/* The floating panel, placed by usePopover */
+.popover { position: fixed; inset: auto; margin: 0; padding: 0; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-overlay); color: var(--text); font-size: 14px; font-weight: 400; text-align: left; white-space: normal; }
+.popover:not([data-placed]) { opacity: 0; }
+.popover[data-placed] { animation: pop 130ms var(--ease); }
+@keyframes pop { from { opacity: 0; translate: 0 -4px; } }
+
+.select-panel { width: max-content; max-width: min(440px, calc(100vw - 16px)); }
+.select-panel:popover-open { display: flex; flex-direction: column; }
+.select-body { display: flex; flex-direction: column; min-height: 0; max-height: 340px; }
+.select-search { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-bottom: 1px solid var(--border); color: var(--muted); }
+.select-search input { width: 100%; min-width: 200px; height: 36px; border: 0; outline: 0; background: none; color: var(--text); }
+.select-body ul { min-height: 0; overflow: auto; padding: 6px; outline: 0; }
+.select-body li { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 7px 10px; border-radius: 6px; line-height: 1.4; cursor: pointer; }
+.select-body li span { flex: 1; }
+.select-body li svg { flex: none; color: var(--accent); }
+.select-body li[aria-selected="true"] { font-weight: 600; }
+.select-body li.is-active { background: var(--accent-tint); }
+.select-body ul:focus-visible li.is-active { box-shadow: inset 0 0 0 2px var(--accent); }
+.select-empty { padding: 4px 16px 14px; color: var(--muted); font-size: 13.5px; }
+
+/* Calendar and month picker */
+.date-trigger { justify-content: flex-start; }
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper .date-trigger { min-width: 190px; }
+.stepper .month-trigger { min-width: 200px; }
+.calendar { display: grid; gap: 8px; width: 316px; max-width: calc(100vw - 18px); padding: 12px; }
+.calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calendar-title { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px; border: 0; border-radius: var(--radius); background: none; font-size: 14.5px; font-weight: 600; }
+button.calendar-title { cursor: pointer; }
+button.calendar-title:hover { background: var(--subtle); }
+.calendar table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.calendar th { height: 28px; color: var(--muted); font-size: 12px; font-weight: 600; text-align: center; }
+.calendar td { padding: 1px; text-align: center; }
+.calendar td button { width: 100%; height: 38px; padding: 0; border: 1px solid transparent; border-radius: var(--radius); background: none; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.calendar td button:hover:not(:disabled) { background: var(--accent-tint); }
+.calendar td button.is-outside { color: var(--muted); font-weight: 400; }
+.calendar td button.is-today { border-color: var(--accent); color: var(--accent-hover); font-weight: 700; }
+.calendar td button.is-selected { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 700; }
+.calendar td button.is-today.is-selected { box-shadow: inset 0 0 0 2px #fff; }
+.calendar td button:disabled { color: #b4b7c1; cursor: default; }
+.calendar-foot { display: flex; justify-content: flex-end; padding-top: 6px; border-top: 1px solid var(--border); }
+.month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.month-grid button { height: 44px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-weight: 500; cursor: pointer; }
+.month-grid button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-tint); }
+.month-grid button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 700; }
+.month-grid button:disabled { border-color: transparent; color: #b4b7c1; cursor: default; }
+
+/* Row menu */
+.menu { min-width: 168px; }
+.menu [role="menu"] { display: grid; padding: 6px; }
+.menu [role="menu"] button { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 7px 10px; border: 0; border-radius: 6px; background: none; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+.menu [role="menu"] button:hover, .menu [role="menu"] button:focus-visible { background: var(--subtle); }
+.menu [role="menu"] button.is-danger { color: var(--blocked); }
+.menu [role="menu"] button.is-danger:hover, .menu [role="menu"] button.is-danger:focus-visible { background: var(--blocked-tint); }
+
+/* Windows */
+.modal { width: min(460px, calc(100vw - 32px)); max-width: none; max-height: 90dvh; padding: 0; overflow: clip; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-overlay); color: var(--text); }
+.modal[open] { display: flex; flex-direction: column; animation: rise 200ms var(--ease); }
+.modal::backdrop { background: rgb(20 20 34 / 0.42); animation: fade 200ms ease; }
+.modal-card { width: min(680px, calc(100vw - 32px)); }
+.modal-form { width: min(700px, calc(100vw - 32px)); }
+.modal-drawer { width: min(620px, 100vw); height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; border-width: 0 0 0 1px; border-radius: 0; }
+.modal-drawer[open] { animation: slide 220ms var(--ease); }
+.modal-frame { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.modal-head { display: flex; align-items: flex-start; gap: 14px; padding: 18px 16px 16px 24px; border-bottom: 1px solid var(--border); }
+.modal-heading { flex: 1; min-width: 0; }
+.modal-head h2 { font-size: 19px; }
+.modal-sub { color: var(--secondary); font-size: 13.5px; }
+/* Positioned, so hidden inputs inside it cannot stretch the window and shift its buttons. */
+.modal-body { position: relative; display: grid; flex: 1; grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 20px 24px 24px; }
+.modal-drawer .modal-body { background: var(--bg); }
+.modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--border); background: var(--faint); }
+.modal-note { margin-right: auto; font-size: 13.5px; }
+@keyframes rise { from { opacity: 0; translate: 0 12px; } }
+@keyframes slide { from { opacity: 0; translate: 48px 0; } }
+@keyframes fade { from { opacity: 0; } }
+
+/* Confirmation */
+.toast { position: fixed; z-index: 40; bottom: 24px; left: 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
+.toast > div { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 10px; background: var(--text); box-shadow: var(--shadow-overlay); color: #fff; font-size: 14px; pointer-events: auto; animation: rise 200ms var(--ease); }
+.toast svg { flex: none; color: #6fd3a8; }
+.toast button { margin-left: 6px; padding: 2px 4px; border: 0; background: none; color: #c9c5ff; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .modal-card, .modal-form, .modal-drawer { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .modal-head { padding: 14px 10px 12px 16px; }
+  .modal-body { padding: 16px; }
+  .modal-foot { padding: 12px 16px; }
+  .modal-foot .modal-note { flex-basis: 100%; }
+  .stepper { flex: 1; }
+  .stepper .date-trigger, .stepper .month-trigger { flex: 1; min-width: 0; }
+}

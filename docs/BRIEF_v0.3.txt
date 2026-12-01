@@ -1,0 +1,154 @@
+TA CONNECT WORKTRACK
+PRODUCT REQUIREMENTS AND CODE AGENT IMPLEMENTATION BRIEF
+Version 0.3 | Bid demonstration | 1 December 2026
+Status: Implementation baseline; supersedes previous PRD versions.
+
+1. OBJECTIVE
+
+Build a polished, functional, minimal web application for TA Connect using the existing WorkTrack system as the foundation. The demo must demonstrate an actual working staff reporting workflow, automatic monthly timesheets, and an executive's ability to understand daily work and analyze organizational contributions. It is a proof of capability for a client bid, not a complete HR or programme management platform.
+
+Product principle: Log in. Record work. Done. Staff should not have to navigate through multiple modules or re-enter the same information. Executives should see daily staff reporting status immediately, inspect individual records and evidence, and access a separate, comprehensive Analytics page when they need deeper insights.
+
+2. INSTRUCTIONS TO THE CODE AGENT
+
+- Inspect the existing WorkTrack repository first: architecture, authentication, data models, routes, staff logging, records, profile, attachments, overtime, timesheet/export and analytics implementations. Reuse working components and existing conventions wherever practical. Do not blindly rebuild or introduce a different stack.
+- Use an isolated demo environment, database, file storage and credentials. Never alter live WorkTrack production data, expose its client records or commit secrets. Use migrations and repeatable, development-only seed scripts.
+- Keep the existing recognizable WorkTrack staff experience while replacing hourly slots with date-based activity reporting. Preserve useful existing analytics where they remain valid for daily reporting. Inventory them and document what is retained, adapted or omitted.
+- Implement actual authentication, authorization, persisted work records, real attachment upload/download, computed totals, filters and report exports. Do not hardcode dashboard numbers or simulate successful actions that are not implemented.
+- Do not create new modules or scope beyond this brief. Prefer the existing framework and a single application/backend. An executive Analytics page is a separate route/interface within the same authenticated application, not a separate service or login.
+- First return a concise repository assessment and implementation plan, then implement in small, testable increments. Flag any mismatch between this brief and the existing repository; use the latest requirements below as the scope baseline.
+
+3. ROLES AND NAVIGATION
+
+Exactly two roles: Staff and Executive. Seed accounts directly; no invitations or public registration. Staff see and edit their own work records only. Executives have organization-wide read access, review and report export access. They must not silently edit staff work logs. Enforce authorization on the server and for file downloads, not only by hiding UI controls.
+
+Staff top navigation: WorkTrack | My Records | Timesheet. Profile and logout under the avatar. Default landing route: WorkTrack (daily logging), not a separate dashboard. No sidebar.
+Executive top navigation: Overview | Analytics | Timesheets. Profile and logout under the avatar. Default landing route: Overview (daily staff reporting status), not Analytics. No standalone staff, projects, task assignment or admin navigation.
+
+4. STAFF WORKSPACE — PRIMARY SCREEN
+
+On sign-in, immediately show the daily work workspace. Default date is today in Africa/Lagos. A compact date selector allows previous days to be viewed or edited if permissible. Keep the primary Log work action prominent. The page shows daily recorded hours, standard hours and overtime, followed by the selected day's records. No unrelated charts, news, onboarding or extra dashboard widgets.
+
+Desktop visual target (reference canvas approximately 1440 x 900):
+- White 60-64px top header; subtle bottom border. Left: WorkTrack wordmark with small indigo mark and TA Connect context. Center/left: WorkTrack, My Records, Timesheet tabs; active tab uses a thin indigo underline. Right: avatar/profile dropdown. No sidebar.
+- Main content centered, max width 1120px, horizontal padding 24-32px. Start around 40px below header. White or very pale neutral background.
+- Header: small date context and greeting, e.g. 'Good morning, Amara.' with a single line 'Record and review your daily work.' Right: date picker and indigo '+ Log work' button.
+- One row of three modest summary tiles: Today's hours 6.5h; Standard hours 8.5h; Overtime 0h. Each tile has a muted label and a prominent numeric value. Do not display attendance or productivity scores.
+- Section 'Today's work' with count, e.g. 2 activities. A compact table or bordered list: activity title + programme, description excerpt, status, hours, attachments and overflow actions. Example row 1: Programme implementation review / EMBRACE / Completed / 3.5h / 1 attachment. Example row 2: Monitoring data validation / MNH Systems Strengthening / In progress / 3h / 2 attachments. Descriptions visible at a glance, expand or open details for full text. Use a small status icon and text, not oversized badges. Add another activity action below the list or reuse the header action. No duplicate navigation or visual clutter.
+- Empty state: 'No work recorded for this date' with a Log work action. No fabricated entries for real users. For the seeded demo account, the sample entries must actually exist in the database.
+- Mobile: compact top nav, accessible menu if needed, stacked summaries, readable work cards, modal becomes full-width sheet. No page-level horizontal overflow.
+
+5. DAILY WORK ENTRY
+
+Log work opens a focused modal or right-side drawer (not a new main page). Editing uses the same form. Support multiple activities on one date; a staff member can describe one complete day in one record or split work across programmes. No hourly slots, timestamps marking attendance, break tracking or compulsory task assignment.
+
+Required fields: work date (default selected date), programme/project (searchable seeded selection), task/activity title (free text; optional preseeded suggestion, not an assignment requirement), description of actual work, duration in hours or hours/minutes, status (In progress, Completed, Blocked). Work location (Office, Field, Remote, Other) optional or retained if already supported in WorkTrack. Optional outcome/next steps and attachments. When Blocked is selected, require a brief blocker description. Do not add extensive classifications. Do not capture health or beneficiary-identifying information in demo logs or files.
+
+Validation: date cannot be in the future; positive duration; daily total across entries cannot exceed 24 hours. Store time as integer minutes to avoid floating-point inconsistencies. Accept quarter-hour or minute precision consistent with existing WorkTrack, not forced hourly slots. Show friendly errors. Validate again server-side, including concurrent edits. If a record is moved to another date, recalculate both dates. Save returns to the day's list; totals immediately refresh. Provide edit/delete with confirmation and existing audit conventions. Handle loading, network failures and duplicate clicks. No separate manual overtime entry that double-counts work.
+
+Attachments: allow multiple common work documents, spreadsheets, PDFs and images; use existing secure storage if present. Recommended defaults if not already configured: up to 10 MB/file, 5 files/record, configurable. Validate file type and size server-side, reject executable files, sanitize file names, use private storage and authorized downloads/previews. Support remove/replace, show upload progress and failures. Do not expose uploaded data through public unrestricted URLs.
+
+My Records: chronological work history with date range, programme and status filters, search, pagination if needed; open, edit, delete permitted records and access attachments. Use existing WorkTrack patterns. Profile: name, photograph/avatar, staff ID, job title, department, email, assigned programmes (read-only if applicable), password settings and logout; no HR records or account administration.
+
+6. TIMESHEET — AUTOMATIC, NOT ANOTHER INPUT FORM
+
+Keep a dedicated Timesheet page for Staff and Timesheets page for Executive. Generate reports exclusively from persisted work logs, with zero duplicate manual entry. Staff select a month and view/export their own report. Executive selects staff/month and views/exports any employee's report. Corrections occur in source records, never in separate editable hour cells.
+
+Source reference: TAConnect_FTE-Monthly_Timesheet-Jan-Dec-2026.xlsx. The provided workbook has January-December worksheets, employee name, staff position, pay month, horizontal day-of-month columns 1-31 with weekday labels, Workday row, monthly totals, employee signature/date and supervisor name/signature/date. It also includes public holiday and leave rows; those are intentionally excluded from app functionality. Preserve recognizable report layout and title 'TAConnect Staff Monthly Timesheet', adapting it to regular work hours, overtime and total recorded hours. Render only valid dates in month; weekends and missing entries distinguishable. For mobile use scrollable grid. Do not copy broken spreadsheet formulas or original employee personal information. Export XLSX with correct values/formulas and PDF in a readable landscape layout if available in existing stack. Explicitly label report as work-hours timesheet, not a complete official HR/payroll or absence record.
+
+Working schedule default assumption based on the workbook: Mon-Thu 8.5h/day, Fri 6h, Sat-Sun 0h (40h/week). Friday hours are not consistent across the workbook, so store schedule as a configurable backend setting (seed/config, no admin UI) and note that actual policy requires confirmation. No break, holiday or leave management. Do not invent absence or holiday status when no log exists.
+
+Per staff member and local calendar date:
+actual_minutes = sum(valid persisted work log minutes)
+expected_minutes = schedule for that date
+regular_minutes = min(actual_minutes, expected_minutes)
+overtime_minutes = max(actual_minutes - expected_minutes, 0)
+unreported_minutes = max(expected_minutes - actual_minutes, 0)
+Monthly totals = sum daily totals (do not calculate overtime from net monthly excess). On a zero-scheduled day all logged hours are overtime under this demo assumption. Overtime is reporting only, not payroll entitlement. Unreported hours are a reporting gap, not proof of absence. Example: Mon 3.5h + 3h + 3h = 9.5h, regular 8.5h, overtime 1h. A different day's shortfall cannot cancel this overtime. All pages and exports share this calculation service.
+
+Review/sign-off: retain existing simple WorkTrack timesheet confirmation/review if present and feasible for two roles; staff confirmation and executive review recorded with name/date. No separate supervisor role, complex approval chains or drawn-signature feature. If implementing review, save a versioned snapshot or invalidate review on source changes, and prevent stale reports from appearing approved. Mark unauthenticated signature fields blank rather than fabricate signatures. Client must confirm executive reviewer authority and official sign-off policy. Review workflow is secondary to core logging and export.
+
+7. EXECUTIVE OVERVIEW — DEFAULT EXECUTIVE PAGE
+
+The most important experience for the bid. Daily operational overview, not a collection of charts. Compact header: 'Daily overview', date selector default today, optional previous/next day. Summary strip: total active staff, staff reporting, staff not yet reported (or reporting coverage count), total recorded hours, activity count; keep to a few compact metrics. Staff table includes ALL active staff, including those with no records. Search by staff name; filter department, programme (where relevant) and reporting status. Avoid a separate staff module.
+
+Table columns: Staff name/avatar + role/department, activity count, recorded hours, reporting status, optional current programme/summary, row affordance. Status: Not reported (no records), Reported (has records), optional Partial (0 < actual < expected), overtime as a separate indicator if actual exceeds expected. Do not treat overtime as absence or make it mutually exclusive with reported status. If a programme filter is applied, distinguish 'no records for this programme' from 'not reported today'. No attendance or clock-in implication.
+
+Click any staff row to open a drawer/detail panel on the same page. Show staff identity, selected date, total hours, regular/overtime, actual activity titles, full descriptions, programmes, outcome/next steps, statuses, blockers and attachment links/previews. Show a clear no-records state if appropriate. Support navigating their work history or timesheet without creating a new top-level module. Executives see what was actually reported, not synthetic descriptions. Data and counts update after staff save/edit/delete. Date selection and filters are consistent with the displayed records.
+
+8. EXECUTIVE ANALYTICS — SEPARATE PAGE
+
+Primary value proposition. Dedicated Analytics route with one shared date range (today/week/month/custom), staff, programme and department filters; keep controls compact. Use internal sections or tabs only if necessary: Overview, Staff, Programmes, Time, Forecasts. This is not additional top-level navigation. All charts and metrics are computed from the same database and support useful drill-down to underlying records. Exports reflect current filters. No dummy data in production calculation paths.
+
+Required core metrics and views:
+A. Organization: total recorded hours, regular hours, overtime, staff with records, activity count, completed/in-progress/blocked activity counts, day/week/month trends, comparison to previous equivalent period, reporting coverage, missing daily reports. Show data coverage and selected period.
+B. Time: actual vs scheduled hours, overtime total and share, average daily hours, hours by staff/department/programme, daily/weekly/monthly distribution, reporting gaps, work location distribution if captured. Calendar heatmap optional where existing WorkTrack supports it.
+C. Staff contributions: staff hours and activities, programmes worked on, recorded outcomes, blocked activity details, trends and reporting consistency. Provide sortable tables and drill-down; no arbitrary productivity score or employee ranking based solely on time. Staff with no reports remain visible where relevant.
+D. Programme: total effort, percent of recorded effort, number of distinct contributors, recorded activities by status, work descriptions and outcomes, blockers, comparative trends and staff contributions. Count each work log once; use one canonical programme per log. Programme analytics measure reported effort/activities, not clinical impact, grant compliance or actual programme completion.
+E. Forecasts: projected month-end recorded hours, projected overtime, workload/effort trend and recurring reporting gap indicators. Use transparent arithmetic/statistics and existing WorkTrack forecasting if applicable; no need for an AI API. Do not claim task completion forecasts, deadlines or delivery risk unless a real unique task/deadline model is already available. With free-text daily activity logs, count activity records, not unique tasks or formal deliverables.
+F. Insights: deterministic, evidence-linked observations (resource concentration, rising overtime, repeated blockers, reporting gaps, changes in programme effort). Show time period and denominators. Present possible management follow-up, not definitive judgments about performance. Avoid causal claims from correlations.
+
+Metric definitions:
+- Distinct reported staff = count of staff IDs with at least one valid log in the period. Reporting staff-day coverage = reported scheduled staff-days / eligible scheduled staff-days. Work-hour coverage = sum daily regular minutes / sum daily expected minutes. Exclude future dates and use clear cutoff for incomplete current day. Zero denominator -> N/A. Expected hours based on active roster and schedule, not attendance. Programme filters do not have meaningful expected capacity unless an explicit allocation exists; show N/A for programme-level coverage, do not apply full organization capacity as programme target.
+- Overtime share = overtime / recorded hours. Programme effort share = programme logged minutes / total minutes in the relevant selected scope; no double counting. Average daily hours = recorded minutes / distinct staff-days with logs / 60; label denominator. Period change = (current - prior) / prior, N/A if prior zero. Activity completion ratio = completed activity records / all activity records (NOT programme or unique task completion rate).
+- Daily regular/overtime is a staff-day calculation first. For programme/location filtered time analytics, either show only actual hours or allocate overtime proportionally across the day's records and clearly document allocation; never independently apply the full daily standard to each programme. Organization/staff totals use exact staff-day calculations.
+- Forecast: actual to date + average recorded hours on completed scheduled days * remaining scheduled days; exclude unfinished current day from rate estimation, include its actual minutes only once; use a consistent cutoff and clearly state assumptions. Separate off-schedule work in actuals, avoid projecting it unless modeled. Overtime forecast follows the same transparent approach. Return insufficient data if fewer than 5 completed scheduled days or poor reporting coverage; predictions are estimates, not promises. No forecasts for historical completed months (show actuals instead).
+- Compare like-for-like periods; all dates in Africa/Lagos. Do not expose private or sensitive data unnecessarily. Show empty/loading/error states, definitions in tooltips, and accessible chart labels.
+
+9. PREPOPULATED PROGRAMMES AND DEMO DATA
+
+Use the publicly described TA Connect portfolio discussed for this bid; these labels are candidates, not a confirmed current internal programme registry. Verify names, dates, status and relationships against TA Connect's official site before the client presentation. Some initiatives may be nested in larger programmes; map each record to one canonical programme and prevent aggregate double counting. Do not invent official internal assignments.
+
+Candidate selectable programme labels:
+- EMBRACE (Enhancing Maternal and Baby Resilience through Access, Care and Equity)
+- TEAM-OB/NEO (maternal and neonatal emergency care training initiative; verify parent programme)
+- MNH Systems Strengthening (Borno and Gombe)
+- RMNCHN Innovations & Health Reform Acceleration
+- Support to Safe Motherhood Unit - FMOH
+- Group Antenatal Care (G-ANC)
+- Internal Operations (non-programme work category)
+
+Public reference: https://taconnect-ng.org/ . Specific public pages discussed previously include https://taconnect-ng.org/programs/mnh-systems-strengthening-borno-gombe/ , https://taconnect-ng.org/programs/rmnchn-innovations-health-reform-acceleration/ and https://taconnect-ng.org/programs/support-to-safe-motherhood-unit-fmoh/ . Do not represent unverified active status or example tasks as actual client records.
+
+Seed realistic fictional staff (suggest 36, across plausible departments), executive demo account, a few months of dated work logs, varied programme contributions, completed/in-progress/blocked activities, missing reports, overtime and harmless fictional sample attachments. Use deterministic seed scripts and clearly identify demo data. Example activities: partner coordination, training readiness review, implementation data validation, programme reporting, maternal health policy review, internal audit documentation. No patient data or real personnel details. Populate enough history for meaningful analytics; scale based on development capacity. Generate consistent records and derive all dashboard numbers, never independently seed charts. Provide demo login instructions securely (no production passwords in source).
+
+10. DESIGN SYSTEM — LINEAR-INSPIRED, NOT A BRAND COPY
+
+Default light theme. Use Inter Variable (or existing equivalent), Lucide-style 16-18px outline icons, compact 13-14px body text, 22-26px headings, 26-30px tabular KPI numerals, weights 400/500/600. Use 4/8px spacing scale. Border radius 6-8px, thin borders, minimal shadows, subtle hover and focus states. No large sidebar, gradients, decorative graphics, excessive cards or playful animations. Preserve TA Connect identity where supplied, do not invent its official logo. Dark theme not required for bid.
+
+Proposed tokens: background #F7F7F8; surface #FFFFFF; text #17181C; secondary text #71717A; border #E5E5EA; accent #6865CE; accent hover #5552B8; completed #27805F; in progress #6865CE; warning #99631D; blocked #B54750. Statuses must include text/icons, not color alone. Ensure legible contrast and visible keyboard focus. Use an accessible date picker, modal focus management, keyboard-operable controls and responsive tables. Primary action is visually dominant, secondary actions quiet. Visual reference supplied separately; this textual layout and existing functional patterns govern implementation if a mockup differs.
+
+11. MINIMUM DATA AND TECHNICAL DESIGN
+
+Reuse existing entities where possible: users (role, active), staff profile (department, position), programmes (canonical ID and optional parent), work logs (user_id, programme_id, local work_date, activity_title, description, duration_minutes, status, optional location/outcome/blocker, timestamps), attachments (work_log_id, private storage key, original filename, MIME, size), schedule config, optional timesheet confirmation/review snapshots and audit history. No new task assignment system is required. Maintain indexes on user/date and programme/date; enforce foreign keys, valid durations, access checks. Aggregations share one tested calculation service. Analytics endpoints support filter ranges; export uses same calculation definitions. Use current repository's tooling, migration approach, file storage and secure password/session handling. Separate environment variables and secrets; no live data. Restrict permissions, validate inputs, protect file access, sanitize user-rendered content and use safe exports (prevent spreadsheet formula injection).
+
+12. EXPLICITLY OUT OF SCOPE
+
+Admin portal, invitations, public signup, leave or holiday management, attendance, clock-in/clock-out, breaks, hourly slots, payroll, complex task assignment, full programme management/creation, grant management, procurement, native mobile apps, complicated approval hierarchies, mandatory AI integration. No new top-level navigation without approval. No duplication of data entry between work records and timesheet.
+
+13. BUILD ORDER AND ACCEPTANCE
+
+1. Review repository and identify reusable features; establish isolated demo configuration, seed accounts/programmes and UI shell.
+2. Staff workspace, log/create/edit/delete, attachments, history and profile. Implement tested shared minute aggregation and schedule rules.
+3. Executive daily overview, reporting status, row drill-down, date/filter controls and evidence access. Prioritize visual polish and usability here.
+4. Automatic timesheets, monthly selection, XLSX/PDF export, optional simple review compatible with current WorkTrack.
+5. Executive analytics, all supported filters, drill-down, historical comparisons, forecasts, actionable insights and exports. Validate using deterministic dataset.
+6. End-to-end testing, responsive polish and client demo rehearsal. Maintain a README with launch, migrations, seed and test commands; note assumptions and unfinished items honestly.
+
+Acceptance tests:
+- Staff logs in and lands directly on WorkTrack with only 3 main tabs. Executive lands on daily Overview with only 3 main tabs; Analytics is a separate page.
+- Staff creates two activities (3.5h + 3h) for a Tuesday; total becomes 6.5h; adding 3h produces 9.5h, regular 8.5h, overtime 1h. Editing/deleting updates the timesheet and all metrics. Friday and weekend rules and month boundaries are tested. A missing log is not absence.
+- Same-day total >24h and future dates are rejected; invalid/oversized file is rejected; private attachment cannot be accessed by unrelated staff. Authenticated executive can inspect evidence.
+- Executive sees all active staff including no-log staff; can select dates, search/filter and open a person's exact records and attachments. Reporting status and overtime are not conflated. No unnecessary admin interface.
+- Exported month has correct dates/weekday labels, employee details, row totals and overtime. Compare with underlying records; no leave/break rows or invented signatures. If reviewed, changed records invalidate or version the review.
+- Analytics totals reconcile with work logs, timesheets and exports; programme totals sum to overall actual effort; filters don't misstate capacity; no duplicate task claims. Charts handle zero, no-data and incomplete periods. Forecasts are labeled and gated by data sufficiency.
+- Staff cannot access other employees' records or executive routes/API; executive is read-only for staff logs. Demo credentials/attachments are fictional and isolated. Core flows work on desktop and mobile.
+- All visible actions work; mockups and static placeholders are not accepted as implemented functionality. Build/test commands run successfully or remaining blockers are documented.
+
+14. DEMO STORY
+
+Show a staff account logging today's work, including a supporting document. Switch to executive account: see staff reporting status, open that staff member's actual activity, inspect the attachment, navigate to Analytics to compare programme/staff/time trends and review projected hours. Then open the monthly timesheet and export it without re-entry. Demonstrate that all figures come from the same records. Keep the pitch focused on work visibility and leadership decisions, not employee surveillance or replacing their full HR process.
+
+15. ASSUMPTIONS / ITEMS FOR CLIENT VALIDATION
+
+Public programme portfolio and hierarchy, actual staff assignments, standard schedules including Friday/weekend rules, overtime policy, timesheet reviewer and sign-off process, reporting deadlines and retention/security requirements remain unconfirmed. No actual WorkTrack repository was inspected in preparing this brief; the code agent must validate reuse and existing analytics before development. Design tokens, seed size, file limits and optional review are recommended implementation defaults, not client-confirmed specifications. All example names, metrics and tasks are fictional. Keep these defaults configurable without building an admin UI. The bid demo must not claim full replacement of the original leave-inclusive official timesheet.

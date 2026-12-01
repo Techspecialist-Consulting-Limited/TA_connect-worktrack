@@ -1,0 +1,15 @@
+/node_modules
+/.next/
+/out/
+/build
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+npm-debug.log*
+
+# Secrets, demo passwords and database copies never go into the repository.
+.env*
+*logins*.txt
+backups/
+*.dump

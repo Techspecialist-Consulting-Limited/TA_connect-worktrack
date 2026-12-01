@@ -1,0 +1,41 @@
+{
+  "name": "taconnect-worktrack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/local.mjs setup",
+    "dev": "node scripts/local.mjs dev",
+    "demo": "node scripts/local.mjs demo",
+    "stop": "node scripts/local.mjs stop",
+    "demo:reset": "node scripts/local.mjs reset",
+    "build": "next build",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --conditions=react-server --import tsx --test \"tests/*.test.mts\"",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.0",
+    "drizzle-orm": "0.45.4",
+    "exceljs": "^4.4.0",
+    "lucide-react": "1.66.0",
+    "next": "16.4.6",
+    "next-auth": "5.0.0-beta.32",
+    "postgres": "4.0.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.3",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
