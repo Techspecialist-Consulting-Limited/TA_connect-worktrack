@@ -60,27 +60,52 @@
 .landing-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 22px 28px; border-top: 1px solid var(--border); }
 .landing-footer p { color: var(--muted); font-size: 13px; }
 
-/* Sign-in panel, sliding in from the right over the page. */
-.signin { width: min(452px, 100vw); max-width: none; height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; padding: 0; overflow: auto; border: 0; border-left: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-overlay); color: var(--text); opacity: 0; translate: 64px 0; transition: opacity 220ms var(--ease), translate 220ms var(--ease), overlay 220ms allow-discrete, display 220ms allow-discrete; }
-.signin[open] { opacity: 1; translate: 0 0; }
-.signin::backdrop { background: rgb(20 20 34 / 0); transition: background-color 220ms ease, overlay 220ms allow-discrete, display 220ms allow-discrete; }
+/* Sign-in card: glides in from the right and comes to rest in the middle of the screen. */
+.signin { width: min(880px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto; border: 0; border-radius: 22px; background: var(--surface); box-shadow: 0 32px 80px rgb(20 18 56 / 0.34), 0 4px 16px rgb(20 18 56 / 0.16); color: var(--text); opacity: 0; translate: 32vw 0; transition: opacity 520ms ease, translate 700ms cubic-bezier(0.45, 0, 0.55, 1), overlay 700ms allow-discrete, display 700ms allow-discrete; }
+.signin[open] { opacity: 1; translate: 0 0; transition: opacity 800ms ease, translate 1100ms cubic-bezier(0.4, 0, 0.2, 1), overlay 1100ms allow-discrete, display 1100ms allow-discrete; }
+.signin::backdrop { background: rgb(20 20 34 / 0); transition: background-color 700ms ease, overlay 700ms allow-discrete, display 700ms allow-discrete; }
 .signin[open]::backdrop { background: rgb(20 20 34 / 0.38); }
 @starting-style {
-  .signin[open] { opacity: 0; translate: 64px 0; }
+  .signin[open] { opacity: 0; translate: 32vw 0; }
   .signin[open]::backdrop { background: rgb(20 20 34 / 0); }
 }
-.signin-panel { display: flex; flex-direction: column; min-height: 100%; padding: 20px 32px 28px; }
-.signin-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-right: -8px; }
-.signin-body { display: grid; flex: 1; align-content: center; gap: 28px; padding-block: 32px; }
-.signin-body h2 { font-size: 28px; font-weight: 650; letter-spacing: -0.024em; }
-.signin-body p { color: var(--secondary); }
-.signin-body .notice { color: #962f3b; }
+.signin-card { position: relative; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); min-height: 540px; }
+
+/* The indigo half: the timesheet's grid, with a week filling in. */
+.signin-art { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 32px; background-color: #29245f; background-image: linear-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.055) 1px, transparent 1px); background-size: 40px 40px; color: #fff; }
+.signin-art .brand-org { border-color: rgb(255 255 255 / 0.28); color: #cfccf5; }
+.signin-art .brand svg rect { fill: #fff; }
+.signin-art .brand svg path { stroke: var(--accent-hover); }
+.signin-pitch { display: grid; gap: 8px; color: #cfccf5; font-size: 16px; text-wrap: balance; }
+.signin-pitch span { display: block; }
+.signin-pitch strong { color: #fff; font-size: 34px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; }
+.signin-week { display: grid; gap: 12px; padding: 18px 20px; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 14px; background: #322d71; font-size: 13px; font-variant-numeric: tabular-nums; }
+.signin-week > div { display: grid; grid-template-columns: 34px minmax(0, 1fr) 36px; align-items: center; gap: 12px; }
+.signin-week span { color: #cfccf5; }
+.signin-week i { height: 8px; overflow: hidden; border-radius: 4px; background: rgb(255 255 255 / 0.12); }
+.signin-week b { display: block; height: 100%; border-radius: 4px; background: #aaa4ff; transform-origin: left; }
+.signin[open] .signin-week b { animation: fill-week 700ms var(--ease) both; }
+.signin-week em { font-style: normal; font-weight: 600; text-align: right; }
+.signin-week p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / 0.14); }
+.signin-week p strong { font-size: 20px; letter-spacing: -0.02em; }
+@keyframes fill-week { from { transform: scaleX(0); } }
+
+/* The form half */
+.signin-main { position: relative; display: grid; align-content: center; gap: 28px; min-width: 0; padding: 56px 48px; }
+.signin-close { position: absolute; top: 14px; right: 14px; }
+.signin-head { display: grid; gap: 6px; }
+.signin-head h2 { font-size: 28px; font-weight: 650; letter-spacing: -0.024em; }
+.signin-head p { color: var(--secondary); }
 .signin form { display: grid; gap: 18px; }
-.signin .input { min-height: 46px; }
-.password { position: relative; display: flex; }
-.password .input { padding-right: 48px; }
-.password .btn { position: absolute; top: 5px; right: 5px; }
-.signin-submit { min-height: 46px; font-size: 15px; }
+.signin-input { position: relative; display: flex; }
+.signin-input > svg { position: absolute; top: 50%; left: 14px; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.signin-input:focus-within > svg { color: var(--accent); }
+.signin .input { min-height: 50px; padding-left: 44px; border-radius: 10px; background: var(--faint); }
+.signin .input:focus { background: var(--surface); }
+.signin .has-toggle .input { padding-right: 52px; }
+.signin-input .btn { position: absolute; top: 7px; right: 7px; }
+.signin .notice { color: #962f3b; }
+.signin-submit { min-height: 50px; margin-top: 4px; border-radius: 10px; font-size: 15px; box-shadow: 0 8px 20px rgb(98 91 204 / 0.28); }
 
 @media (max-width: 980px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 44px; padding-block: 44px 52px; }
@@ -96,6 +121,15 @@
   .preview-bar span { display: none; }
   .preview-rows > div { grid-template-columns: minmax(0, 1fr) auto; }
   .preview-rows > div > :nth-child(n + 3) { display: none; }
-  .signin { width: 100vw; border: 0; }
-  .signin-panel { padding: 16px 20px 24px; }
+  /* The indigo half becomes a band above the form. */
+  .signin-card { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .signin-art { gap: 14px; padding: 20px; }
+  .signin-art .brand { margin-right: 40px; }
+  .signin-pitch { gap: 4px; font-size: 14px; }
+  .signin-pitch strong { font-size: 24px; }
+  .signin-week { display: none; }
+  .signin-main { position: static; gap: 20px; padding: 22px 20px 26px; }
+  .signin-close { color: #fff; }
+  .signin-close:hover { background: rgb(255 255 255 / 0.14); color: #fff; }
+  .signin-head h2 { font-size: 23px; }
 }

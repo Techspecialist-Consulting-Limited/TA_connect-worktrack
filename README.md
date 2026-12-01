@@ -15,7 +15,7 @@ Needs Node.js 24 and PostgreSQL 17.
 | `npm run stop` | Stop the database |
 | `npm run demo:reset -- --confirm` | Delete the demonstration database and load the files again |
 
-The first page is the public landing page; **Sign in** opens a panel over it.
+The first page is the public landing page; **Sign in** opens a card in the middle of it.
 
 Sign-ins are written to `demo-logins.txt` (not committed): a featured staff account, the executive, and one shared password for the other staff accounts. A reset keeps the same passwords.
 

@@ -128,7 +128,7 @@ export function WorkForm({ record, date, today, programmes, colours, titles, onC
     <Modal
       size="form"
       title={record ? "Edit activity" : "Log work"}
-      subtitle={record ? "Changes update your totals and timesheet." : "Record it once. Your timesheet follows."}
+      subtitle={record ? "Changes update your totals and timesheet." : "Add what you worked on and how long it took."}
       onClose={close}
       footer={
         discarding ? (

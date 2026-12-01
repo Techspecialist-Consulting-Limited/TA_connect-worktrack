@@ -13,6 +13,7 @@ A web application for a client bid demonstration: staff record daily work, times
 ## Interface
 
 - Tokens and shared styles: `src/app/globals.css`. Shared pieces: `src/components/ui/` (page, cards, filters, dropdown, calendar, menu, window, pills). Use them; do not style a page on its own.
+- Sign-in is a card centred on the screen that arrives from the right, over the dimmed landing page (owner, 2026-12-01; replaces the brief's side drawer).
 - No browser-drawn pickers: no `<select>`, date or month inputs.
 - Reporting figures come before normal and overtime hours (owner).
 - Each page shows the most important thing first (owner, 2026-12-01): "Worth a look" opens the Analytics overview; blocked work leads the daily overview; most missing reports lead the staff table.
