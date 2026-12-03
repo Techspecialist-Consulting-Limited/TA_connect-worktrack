@@ -6,7 +6,7 @@ import "@/components/overview/overview.css";
 import "@/components/analytics/analytics.css";
 import "@/components/work/work.css";
 import { Layers, LAYER_KEYS } from "@/components/reports/Layers";
-import { DAY_STATUSES, PERIOD_STATUSES, People, type PeopleSort } from "@/components/reports/People";
+import { dayStatuses, PERIOD_STATUSES, People, type PeopleSort } from "@/components/reports/People";
 import { PeriodControl } from "@/components/reports/PeriodControl";
 import { ReportMetrics } from "@/components/reports/Report";
 import { sortTeams, TeamTable } from "@/components/reports/TeamTable";
@@ -85,7 +85,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           <MetricCard label={supervising ? "Team Members" : "Total Staff"} value={scope.inTeam.length} note={supervising ? scope.team?.name : `Across ${scope.teams.length} teams`} />
           <MetricCard tone="accent" label="Staff Reporting" href={toStaff("reported")} hint="Staff with a work report for the selected day." value={<>{reporting}<small> of {scope.inTeam.length}</small></>} note={scheduled ? `Expected to report: ${scope.inTeam.length - onLeave}` : "Not a scheduled working day"} />
           <MetricCard label="On Leave" href={toStaff("leave")} hint="Staff with recorded leave on the selected day. They are never counted as awaiting a report." value={onLeave} />
-          <MetricCard tone={scheduled && awaiting ? "warn" : undefined} label={isToday ? "Awaiting Reports" : "No Work Report"} href={toStaff("missing")} hint={isToday ? "Scheduled staff, not on leave, who have not yet reported today. The working day is still in progress, so this is not overdue." : "Scheduled staff, not on leave, with no work report for the selected day. This reflects reporting only, not attendance."} value={scheduled ? awaiting : "N/A"} />
+          <MetricCard tone={scheduled && awaiting ? "warn" : undefined} label={isToday ? "Awaiting Reports" : "Not Reported"} href={toStaff("missing")} hint={isToday ? "Scheduled staff, not on leave, who have not yet reported today. The working day is still in progress, so this is not overdue." : "Scheduled staff, not on leave, with no work report for the selected day. This reflects reporting only, not attendance."} value={scheduled ? awaiting : "N/A"} />
           <MetricCard label="Hours Worked" href={link({ detail: "hours" })} hint="All hours in work reports for the selected day." value={hoursValue(dayMinutes)} unit="h" note={`Work Entries: ${dayRows.reduce((s, r) => s + r.activities.length, 0)}`} />
         </Metrics>
       ) : (
@@ -116,7 +116,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           >
             <FilterSearch name="q" label="Search Staff" placeholder="Staff name" />
             {supervising ? null : <FilterSelect name="team" label="Team" all="All Teams" options={scope.teams.map((t) => ({ value: t.id, label: t.name }))} />}
-            <FilterSelect name="status" label="Reporting Status" all="All Statuses" options={day ? DAY_STATUSES.map((s) => (s.value === "missing" && !isToday ? { ...s, label: "No Work Report" } : s)) : PERIOD_STATUSES} />
+            <FilterSelect name="status" label="Reporting Status" all="All Statuses" options={day ? dayStatuses(isToday || date > today) : PERIOD_STATUSES} />
           </FilterBar>
           <People
             people={scope.inTeam}

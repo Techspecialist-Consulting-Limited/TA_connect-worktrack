@@ -1,18 +1,20 @@
 import { SearchX } from "lucide-react";
-import { expectedMinutes } from "@/lib/calc";
 import type { Person } from "@/lib/data/records";
 import { personFigures, type Input } from "@/lib/reporting/analytics";
-import { overviewRows, type OverviewRow } from "@/lib/reporting/overview";
+import { hours } from "@/lib/format";
+import { overviewRows, type DayReporting, type DayState, type OverviewRow } from "@/lib/reporting/overview";
 import type { Range } from "@/lib/reporting/period";
 import { OverviewTable, type TableRow } from "../overview/OverviewTable";
 import type { Sorting } from "../ui/SortHeading";
 import { EmptyState } from "../ui/Page";
 import { MemberTable } from "./MemberTable";
 
-export const DAY_STATUSES = [
-  { value: "missing", label: "Awaiting Report" },
-  { value: "reported", label: "Reported" },
-  { value: "partial", label: "Partially Reported" },
+/** The day's reporting filters. Their words follow the day: today is still in progress. */
+export const dayStatuses = (isToday: boolean) => [
+  { value: "missing", label: isToday ? "Awaiting Report" : "Not Reported" },
+  { value: "partial", label: isToday ? "Hours Remaining" : "Hours Outstanding" },
+  { value: "full", label: "Fully Reported" },
+  { value: "reported", label: "Any Work Reported" },
   { value: "leave", label: "On Leave" },
   { value: "overtime", label: "With Overtime Hours" },
 ];
@@ -24,7 +26,29 @@ export const PERIOD_STATUSES = [
 ];
 
 export type PeopleSort = "name" | "activities" | "hours" | "status";
-const STATUS_ORDER = { missing: 0, partial: 1, reported: 2, leave: 3 };
+// Most in need of a look first: nothing reported, then hours short (largest first), then complete.
+const STATE_ORDER: Record<DayState, number> = { awaiting: 0, not_reported: 0, outstanding: 1, remaining: 1, full: 2, leave: 3, off: 4 };
+const stateRank = (r: DayReporting) => STATE_ORDER[r.state] * 100000 - r.short;
+const STATE_MATCH: Record<string, (r: OverviewRow) => boolean> = {
+  missing: (r) => r.reporting.state === "awaiting" || r.reporting.state === "not_reported",
+  partial: (r) => r.reporting.state === "remaining" || r.reporting.state === "outstanding",
+  full: (r) => r.reporting.state === "full",
+  reported: (r) => r.status === "reported" || r.status === "partial",
+  leave: (r) => r.reporting.state === "leave",
+  overtime: (r) => r.overtime > 0,
+};
+
+function stateLabel({ state, short }: DayReporting): string {
+  return {
+    full: "Fully Reported",
+    remaining: `${hours(short)} Remaining`,
+    outstanding: `${hours(short)} Outstanding`,
+    awaiting: "Awaiting Report",
+    not_reported: "Not Reported",
+    leave: "On Leave",
+    off: "Day Off",
+  }[state];
+}
 
 /**
  * Staff in view for the chosen period. A day gives each person's reporting status; a week or a
@@ -53,14 +77,12 @@ export function People({ people, input, period, range, today, colours, href, sea
 
   if (period === "day") {
     const date = range.from;
-    const scheduled = expectedMinutes(date, input.schedule) > 0;
-    const isToday = date === today;
-    const rows = overviewRows(named, input.records.filter((r) => r.workDate === date), date, input.schedule, input.programmeId ?? "", input.leave)
-      .filter((row) => !status || (status === "overtime" ? row.overtime > 0 : status === "reported" ? row.status === "reported" || row.status === "partial" : row.status === status))
+    const rows = overviewRows(named, input.records.filter((r) => r.workDate === date), date, input.schedule, input.programmeId ?? "", input.leave, today)
+      .filter((row) => !status || (STATE_MATCH[status]?.(row) ?? true))
       .sort((a, b) => {
         // Unless asked otherwise: blocked work first, then those who reported, then the rest.
         const attention = (row: OverviewRow) => (row.activities.some((x) => x.status === "blocked") ? 0 : row.activities.length ? 1 : row.status === "leave" ? 3 : 2);
-        const value = (row: OverviewRow) => (sort === "activities" ? row.activities.length : sort === "hours" ? row.minutes : sort === "status" ? STATUS_ORDER[row.status] : sort ? 0 : attention(row));
+        const value = (row: OverviewRow) => (sort === "activities" ? row.activities.length : sort === "hours" ? row.minutes : sort === "status" ? stateRank(row.reporting) : sort ? 0 : attention(row));
         const order = sort === "name" ? a.person.fullName.localeCompare(b.person.fullName) : value(a) - value(b);
         return (descending ? -order : order) || a.person.fullName.localeCompare(b.person.fullName);
       });
@@ -75,8 +97,8 @@ export function People({ people, input, period, range, today, colours, href, sea
         department: row.person.department ?? "",
         count: row.activities.length,
         minutes: row.minutes,
-        status: row.status === "missing" ? (scheduled ? "missing" : "off") : row.status,
-        statusLabel: row.status === "leave" ? "On Leave" : row.status === "missing" ? (!scheduled ? "Not Scheduled" : isToday ? "Awaiting Report" : "No Work Report") : row.status === "partial" ? "Partially Reported" : "Reported",
+        reporting: row.reporting,
+        statusLabel: stateLabel(row.reporting),
         overtime: row.overtime,
         work: first ? { title: first.title, programme: first.programme, colour: colours[first.programmeId] } : null,
         more: Math.max(row.activities.length - 1, 0),

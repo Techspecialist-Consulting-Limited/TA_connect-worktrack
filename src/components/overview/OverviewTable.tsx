@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { hours } from "@/lib/format";
+import type { DayReporting } from "@/lib/reporting/overview";
 import { Avatar } from "../Avatar";
 import { ProgrammeChip } from "../ui/ProgrammeChip";
 import { SortHeading, type Sorting } from "../ui/SortHeading";
@@ -17,7 +18,8 @@ export interface TableRow {
   department: string;
   count: number;
   minutes: number;
-  status: "missing" | "partial" | "reported" | "off" | "leave";
+  /** The day's reporting against the schedule. */
+  reporting: DayReporting;
   statusLabel: string;
   overtime: number;
   work: { title: string; programme: string; colour?: string } | null;
@@ -57,10 +59,10 @@ export function OverviewTable({ rows, sorting, showTeam = true }: { rows: TableR
                 </span>
               </th>
               <td className="right" data-label="Work Entries">{row.count || <span className="muted">0</span>}</td>
-              <td className="right" data-label="Hours Worked">{row.minutes ? <strong>{hours(row.minutes)}</strong> : <span className="muted">0h</span>}</td>
+              <td className="right" data-label="Hours Worked"><HoursCell minutes={row.minutes} reporting={row.reporting} /></td>
               <td data-label="Reporting Status">
                 <span className="stack">
-                  <ReportingPill state={row.status} label={row.statusLabel} />
+                  <ReportingPill state={row.reporting.state} label={row.statusLabel} />
                   {row.overtime ? <OvertimeNote>Overtime: {hours(row.overtime)}</OvertimeNote> : null}
                 </span>
               </td>
@@ -82,5 +84,21 @@ export function OverviewTable({ rows, sorting, showTeam = true }: { rows: TableR
         </tbody>
       </table>
     </div>
+  );
+}
+
+/**
+ * Hours worked, and on a scheduled day a slim bar of reported against expected hours. No bar on
+ * leave or a day off: nothing is expected, so there is nothing to measure against.
+ */
+function HoursCell({ minutes, reporting }: { minutes: number; reporting: DayReporting }) {
+  const value = minutes ? <strong>{hours(minutes)}</strong> : <span className="muted">0h</span>;
+  if (!reporting.expected) return value;
+  const filled = Math.min(reporting.actual / reporting.expected, 1);
+  return (
+    <span className="hours-progress">
+      <span>{value}<span className="muted"> / {hours(reporting.expected)}</span></span>
+      <span className={`meter meter-${reporting.state}`} aria-hidden="true"><i style={{ width: `${filled * 100}%` }} /></span>
+    </span>
   );
 }

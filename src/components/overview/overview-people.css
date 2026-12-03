@@ -32,3 +32,11 @@
   .overview-table tr > .work-cell { grid-column: 1 / -1; padding-left: 48px; }
   .overview-table tr > .open-cell { display: none; }
 }
+
+/* Hours worked against the day's scheduled hours. */
+.hours-progress { display: inline-grid; justify-items: end; gap: 5px; }
+.hours-progress .meter { width: 88px; height: 4px; }
+.hours-progress .meter i { background: var(--neutral); }
+.hours-progress .meter-full i { background: var(--done); }
+.hours-progress .meter-remaining i { background: var(--progress); }
+.hours-progress .meter-outstanding i { background: #c98a1f; }

@@ -77,3 +77,18 @@ test("blocked work is listed and mentioned", () => {
   assert.equal(drill.blocked.length, 1);
   assert.ok(drill.headlines.some((line) => line.label === "Blocked Work Entries" && line.to?.status === "blocked"));
 });
+
+test("a day's reporting state carries its hours and never counts leave or a day off", async () => {
+  const { dayReporting } = await import("../src/lib/reporting/overview.ts");
+  // Today: 6.5h of 8.5h is 2h remaining; nothing yet is awaiting.
+  assert.deepEqual(dayReporting(390, 510, false, "2026-12-03", "2026-12-03"), { state: "remaining", actual: 390, expected: 510, short: 120 });
+  assert.equal(dayReporting(0, 510, false, "2026-12-03", "2026-12-03").state, "awaiting");
+  // An earlier day: the same gap is outstanding; nothing at all is not reported.
+  assert.deepEqual(dayReporting(390, 510, false, "2026-12-01", "2026-12-03"), { state: "outstanding", actual: 390, expected: 510, short: 120 });
+  assert.equal(dayReporting(0, 510, false, "2026-12-01", "2026-12-03").state, "not_reported");
+  // Overtime is complete, with nothing short.
+  assert.deepEqual(dayReporting(600, 510, false, "2026-12-01", "2026-12-03"), { state: "full", actual: 600, expected: 510, short: 0 });
+  // Leave and days off expect nothing, so nothing is outstanding.
+  assert.deepEqual(dayReporting(0, 510, true, "2026-12-01", "2026-12-03"), { state: "leave", actual: 0, expected: 0, short: 0 });
+  assert.deepEqual(dayReporting(0, 0, false, "2026-11-29", "2026-12-03"), { state: "off", actual: 0, expected: 0, short: 0 });
+});
