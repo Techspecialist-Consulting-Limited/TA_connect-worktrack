@@ -17,7 +17,7 @@ export interface TableRow {
   department: string;
   count: number;
   minutes: number;
-  status: "missing" | "partial" | "reported" | "off";
+  status: "missing" | "partial" | "reported" | "off" | "leave";
   statusLabel: string;
   overtime: number;
   work: { title: string; programme: string; colour?: string } | null;
@@ -26,18 +26,20 @@ export interface TableRow {
   href: string;
 }
 
-export function OverviewTable({ rows, sorting }: { rows: TableRow[]; sorting: Record<"name" | "activities" | "hours" | "status", Sorting> }) {
+export function OverviewTable({ rows, sorting, showTeam = true }: { rows: TableRow[]; sorting?: Record<"name" | "activities" | "hours" | "status", Sorting>; showTeam?: boolean }) {
+  const heading = (key: "name" | "activities" | "hours" | "status", text: string, right?: boolean) =>
+    sorting ? <SortHeading {...sorting[key]} right={right}>{text}</SortHeading> : <th scope="col" className={right ? "right" : undefined}>{text}</th>;
   const router = useRouter();
   return (
     <div className="table-wrap">
       <table className="data overview-table">
         <thead>
           <tr>
-            <SortHeading {...sorting.name}>Staff member</SortHeading>
-            <SortHeading {...sorting.activities} right>Activities</SortHeading>
-            <SortHeading {...sorting.hours} right>Hours</SortHeading>
-            <SortHeading {...sorting.status}>Reporting</SortHeading>
-            <th scope="col">Work reported</th>
+            {heading("name", "Staff Member")}
+            {heading("activities", "Work Entries", true)}
+            {heading("hours", "Hours Worked", true)}
+            {heading("status", "Reporting Status")}
+            <th scope="col">Work Summary</th>
             <th scope="col"><span className="sr-only">Open</span></th>
           </tr>
         </thead>
@@ -50,16 +52,16 @@ export function OverviewTable({ rows, sorting }: { rows: TableRow[]; sorting: Re
                   <span>
                     <Link href={row.href} scroll={false} className="person-name" onClick={(e) => e.stopPropagation()}>{row.name}</Link>
                     <span className="person-role">{row.jobTitle}</span>
-                    <span className="person-role">{row.department}</span>
+                    {showTeam && row.department ? <span className="person-role">{row.department}</span> : null}
                   </span>
                 </span>
               </th>
-              <td className="right" data-label="Activities">{row.count || <span className="muted">0</span>}</td>
-              <td className="right" data-label="Hours">{row.minutes ? <strong>{hours(row.minutes)}</strong> : <span className="muted">0h</span>}</td>
-              <td data-label="Reporting">
+              <td className="right" data-label="Work Entries">{row.count || <span className="muted">0</span>}</td>
+              <td className="right" data-label="Hours Worked">{row.minutes ? <strong>{hours(row.minutes)}</strong> : <span className="muted">0h</span>}</td>
+              <td data-label="Reporting Status">
                 <span className="stack">
                   <ReportingPill state={row.status} label={row.statusLabel} />
-                  {row.overtime ? <OvertimeNote>{hours(row.overtime)} overtime</OvertimeNote> : null}
+                  {row.overtime ? <OvertimeNote>Overtime: {hours(row.overtime)}</OvertimeNote> : null}
                 </span>
               </td>
               <td className="work-cell">
@@ -69,10 +71,10 @@ export function OverviewTable({ rows, sorting }: { rows: TableRow[]; sorting: Re
                     <span className="work-meta">
                       <ProgrammeChip name={row.work.programme} colour={row.work.colour} />
                       {row.more ? <span className="muted">+{row.more} more</span> : null}
-                      {row.blocked ? <Pill tone="blocked">{row.blocked} blocked</Pill> : null}
+                      {row.blocked ? <Pill tone="blocked">Blocked: {row.blocked}</Pill> : null}
                     </span>
                   </span>
-                ) : <span className="muted">No work to show</span>}
+                ) : <span className="muted">No work reported</span>}
               </td>
               <td className="right open-cell"><ChevronRight size={17} aria-hidden="true" /></td>
             </tr>

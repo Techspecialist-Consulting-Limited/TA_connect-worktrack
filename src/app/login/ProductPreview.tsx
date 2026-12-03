@@ -10,7 +10,7 @@ export function ProductPreview() {
   const days = [8.5, 8.5, 6, 0, 0, 8.5, 8.5, 8.5, 9.5, 6, 0, 0, 8.5, 8];
   return (
     <figure className="preview">
-      <div role="img" aria-label="WorkTrack: a day with two activities adding up to eight and a half hours, and a monthly timesheet filled from the records." className="preview-art">
+      <div role="img" aria-label="WorkTrack: a day with two work entries adding up to eight and a half hours, and a monthly timesheet filled from the records." className="preview-art">
         <div className="preview-window" aria-hidden="true">
           <div className="preview-bar">
             <BrandMark size={18} />
@@ -25,7 +25,7 @@ export function ProductPreview() {
               <span>Log work</span>
             </div>
             <div className="preview-figures">
-              <div><span>Recorded</span><strong>8.5h</strong><i><b /></i></div>
+              <div><span>Hours Worked</span><strong>8.5h</strong><i><b /></i></div>
               <div><span>Standard</span><strong>8.5h</strong></div>
               <div><span>Overtime</span><strong>0h</strong></div>
             </div>
@@ -38,7 +38,7 @@ export function ProductPreview() {
               </div>
               <div>
                 <span><strong>Quarterly report drafting</strong><em>Internal operations</em></span>
-                <span className="pill pill-progress"><CircleDashed size={12} />In progress</span>
+                <span className="pill pill-progress"><CircleDashed size={12} />Ongoing</span>
                 <b>3.5h</b>
                 <span />
               </div>

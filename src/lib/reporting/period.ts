@@ -62,3 +62,59 @@ export function previousRange(preset: Preset, range: Range): Range {
   const length = datesIn(range).length;
   return { from: addDays(range.from, -length), to: addDays(range.from, -1) };
 }
+
+/**
+ * The reporting periods used by the Overview, Analytics & Reports and exports. A period is
+ * anchored on one date: its day, the Monday-to-Sunday week holding it, or its month.
+ */
+export const PERIODS = ["day", "week", "month", "custom"] as const;
+export type Period = (typeof PERIODS)[number];
+export const PERIOD_LABELS: Record<Period, string> = { day: "Daily", week: "Weekly", month: "Monthly", custom: "Custom" };
+
+export function periodRange(period: Period, anchor: string, today: string, from = "", to = ""): Range {
+  switch (period) {
+    case "day":
+      return { from: anchor, to: anchor };
+    case "week":
+      return { from: mondayOf(anchor), to: addDays(mondayOf(anchor), 6) };
+    case "month": {
+      const dates = monthDates(anchor.slice(0, 7));
+      return { from: dates[0], to: dates.at(-1)! };
+    }
+    case "custom":
+      return resolveRange("custom", today, from, to);
+  }
+}
+
+/** The part of a period that has begun: future days hold no work and expect none. */
+export const elapsed = (range: Range, today: string): Range => ({ from: range.from, to: range.to < today ? range.to : today });
+
+/**
+ * The like-for-like earlier period, over the days elapsed so far: the working day before, the
+ * week before, the same days of the month before, or the same number of days before.
+ */
+export function earlierPeriod(period: Period, range: Range, today: string, schedule: Schedule): Range {
+  const so = elapsed(range, today);
+  if (period === "day") {
+    let day = addDays(so.from, -1);
+    for (let i = 0; i < 14 && expectedMinutes(day, schedule) === 0; i++) day = addDays(day, -1);
+    return { from: day, to: day };
+  }
+  if (period === "week") return { from: addDays(so.from, -7), to: addDays(so.to, -7) };
+  if (period === "month") return previousRange(so.to < range.to ? "month" : "lastmonth", so);
+  return previousRange("custom", so);
+}
+
+/** "Thursday, 3 December 2026", "30 Nov to 6 Dec 2026", "December 2026". */
+export function periodLabel(period: Period, range: Range): string {
+  const day = (key: string, year = true) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(new Date(`${key}T00:00:00Z`));
+  if (period === "day") return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${range.from}T00:00:00Z`));
+  if (period === "month") return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${range.from}T00:00:00Z`));
+  return range.from === range.to ? day(range.from) : `${day(range.from, range.from.slice(0, 4) !== range.to.slice(0, 4))} to ${day(range.to)}`;
+}
+
+/** Where a period opens when none is asked for: today, or for a month the last one with enough days. */
+export function defaultAnchor(period: Period, today: string, schedule: Schedule): string {
+  if (period === "month" && defaultPreset(today, schedule) === "lastmonth") return `${shiftMonth(today.slice(0, 7), -1)}-01`;
+  return today;
+}

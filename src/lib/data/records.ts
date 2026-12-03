@@ -52,6 +52,18 @@ export const getStaff = cache(async (): Promise<Person[]> =>
     .orderBy(asc(users.fullName))
 );
 
+/** Each team's supervisor, by department. */
+export const getSupervisors = cache(async (): Promise<Map<string, { id: string; fullName: string }>> => {
+  const rows = await db
+    .select({ id: users.id, fullName: users.fullName, departmentId: users.departmentId })
+    .from(users)
+    .where(and(eq(users.role, "supervisor"), eq(users.isActive, true)))
+    .orderBy(asc(users.fullName));
+  const map = new Map<string, { id: string; fullName: string }>();
+  for (const row of rows) if (row.departmentId && !map.has(row.departmentId)) map.set(row.departmentId, { id: row.id, fullName: row.fullName });
+  return map;
+});
+
 export const getDepartments = cache(async () => db.select().from(departments).orderBy(asc(departments.name)));
 
 export interface RecordFilter {

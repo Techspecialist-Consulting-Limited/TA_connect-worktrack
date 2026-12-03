@@ -18,6 +18,8 @@ export interface Insight {
   period: string;
   /** Lines behind the evidence sentence, shown on request. */
   details: string[];
+  /** The person each line is about, where it is about one, so the line can open them. */
+  staffIds?: (string | undefined)[];
   evidence: string;
   followUp: string;
   link: { label: string; params: Record<string, string> };
@@ -42,8 +44,8 @@ export function insights(input: Input, range: Range, earlier: Range): Insight[] 
         category: "Programme effort",
         period,
         details: shares.map((p) => `${p.programme.shortName}: ${hours(p.minutes)}, ${percent(p.minutes, total)}`),
-        title: `Effort is concentrated on ${top.programme.shortName}`,
-        evidence: `${percent(top.minutes, total)} of recorded time (${hours(top.minutes)} of ${hours(total)}), by ${plural(top.contributors, "person", "people")}.`,
+        title: `Programme Concentration: ${top.programme.shortName}`,
+        evidence: `${percent(top.minutes, total)} of hours worked (${hours(top.minutes)} of ${hours(total)}), by ${plural(top.contributors, "person", "people")}.`,
         followUp: "Check that this matches current priorities and that other programmes have the cover they need.",
         link: { label: "See contributors", params: { view: "programmes", programme: top.programme.id } },
       });
@@ -58,8 +60,8 @@ export function insights(input: Input, range: Range, earlier: Range): Insight[] 
         category: "Programme effort",
         period: `${period}, compared with ${mediumDate(earlier.from)} to ${mediumDate(earlier.to)}`,
         details: programmes.filter((p) => p.share !== null && p.shareBefore !== null).slice(0, 5).map((p) => `${p.programme.shortName}: ${(p.shareBefore! * 100).toFixed(0)}% then, ${(p.share! * 100).toFixed(0)}% now`),
-        title: `${moved.programme.shortName} took ${up ? "a larger" : "a smaller"} share of effort`,
-        evidence: `${percent(moved.minutes, total)} of recorded time, ${up ? "up" : "down"} from ${(moved.shareBefore! * 100).toFixed(0)}% in the period ${dateSpan(earlier.from, earlier.to)} (${hours(moved.minutesBefore)} then, ${hours(moved.minutes)} now).`,
+        title: `Programme Allocation ${up ? "Increase" : "Decrease"}: ${moved.programme.shortName}`,
+        evidence: `${percent(moved.minutes, total)} of hours worked, ${up ? "up" : "down"} from ${(moved.shareBefore! * 100).toFixed(0)}% in the period ${dateSpan(earlier.from, earlier.to)} (${hours(moved.minutesBefore)} then, ${hours(moved.minutes)} now).`,
         followUp: "Confirm the change was planned, and look at what received less time.",
         link: { label: "Compare programmes", params: { view: "programmes" } },
       });
@@ -88,7 +90,7 @@ export function insights(input: Input, range: Range, earlier: Range): Insight[] 
         category: "Overtime",
         period: `${mediumDate(lastFrom)} to ${mediumDate(range.to)}`,
         details: [],
-        title: `Overtime rose in ${rises.name}`,
+        title: `Overtime Increase: ${rises.name}`,
         evidence: `${hours(rises.last)} in the seven days ${dateSpan(lastFrom, range.to)}, against an average of ${(rises.weekly / 60).toFixed(1)}h for each earlier week of the period.`,
         followUp: "Ask whether a deadline explains it and whether the load can be shared.",
         link: { label: "Open time figures", params: { view: "time" } },
@@ -103,8 +105,9 @@ export function insights(input: Input, range: Range, earlier: Range): Insight[] 
       category: "Blocker",
       period: `${mediumDate(group.from)} to ${mediumDate(group.to)}`,
       details: [...group.records].sort((a, b) => a.workDate.localeCompare(b.workDate)).map((r) => `${shortDate(r.workDate)}, ${people.get(r.userId)}: ${r.title}`),
-      title: `One blocker reported in ${plural(group.count, "activity", "activities")}`,
-      evidence: `“${group.text}” appears in ${plural(group.count, "activity", "activities")} from ${plural(group.people, "person", "people")} ${dateSpan(group.from, group.to)} (${programmesHit}).`,
+      staffIds: [...group.records].sort((a, b) => a.workDate.localeCompare(b.workDate)).map((r) => r.userId),
+      title: `Recurring Blocker: ${plural(group.count, "work entry", "work entries")}`,
+      evidence: `“${group.text}” appears in ${plural(group.count, "work entry", "work entries")} from ${plural(group.people, "person", "people")} ${dateSpan(group.from, group.to)} (${programmesHit}).`,
       followUp: "Find out who can remove it and whether it is still open.",
       link: { label: "Read these records", params: { view: "records", status: "blocked", q: group.text } },
     });
@@ -119,8 +122,9 @@ export function insights(input: Input, range: Range, earlier: Range): Insight[] 
         category: "Reporting",
         period: `${mediumDate(range.from)} to ${mediumDate(completedDates.at(-1)!)}`,
         details: gaps.map((g) => `${g.person.fullName}: ${g.missingDates.length} of ${g.scheduledDays} working days`),
-        title: "Reports are repeatedly missing for some staff",
-        evidence: `${gaps.length} of ${plural(input.people.length, "person", "people")} have three or more working days without a record ${dateSpan(range.from, completedDates.at(-1)!)}.`,
+        staffIds: gaps.map((g) => g.person.id),
+        title: "Recurring Reporting Gaps",
+        evidence: `${gaps.length} of ${plural(input.people.length, "person", "people")} have three or more scheduled days with no work report ${dateSpan(range.from, completedDates.at(-1)!)}.`,
         followUp: "Check for leave, field travel or difficulty reporting before drawing any conclusion.",
         link: { label: "See who and when", params: { view: "staff", sort: "missing" } },
       });

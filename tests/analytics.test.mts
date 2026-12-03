@@ -123,7 +123,7 @@ test("November's observations state their evidence", () => {
   const found = insights(input, november, october);
   const text = found.map((i) => `${i.title}: ${i.evidence}`).join("\n");
   assert.match(text, /EMBRACE/);
-  assert.match(text, /Overtime rose in Monitoring and Evaluation/);
+  assert.match(text, /Overtime Increase: Monitoring and Evaluation/);
   assert.match(text, /Aggregate facility data expected this week has not arrived/);
   assert.equal(found[0].id, "gaps");
   assert.equal(found.at(-1)!.id, "overtime");

@@ -1,0 +1,40 @@
+/* The report document: A4, quiet, tables first. Screen and paper look the same. */
+.report-doc { display: grid; gap: 22px; width: min(210mm, 100%); margin: 24px auto 64px; padding: 18mm 16mm; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; color: var(--text); }
+.report-doc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 14px; border-bottom: 2px solid var(--text); }
+.report-doc-head h1 { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; text-align: right; }
+.report-doc-head p { color: var(--secondary); font-size: 14px; text-align: right; }
+.report-doc-scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 20px; }
+.report-doc-scope dt, .report-doc-summary dt { color: var(--muted); font-size: 11.5px; font-weight: 550; }
+.report-doc-scope dd { font-weight: 550; }
+.report-doc section { display: grid; gap: 10px; break-inside: auto; }
+.report-doc h2 { padding-bottom: 4px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 650; break-after: avoid; }
+.report-doc-summary { display: grid; gap: 6px; }
+.report-doc-summary > div { display: grid; grid-template-columns: 52mm 1fr; gap: 12px; }
+.report-doc-summary dd { font-weight: 500; }
+.report-doc-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.report-doc-metrics > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; }
+.report-doc-metrics span { color: var(--muted); font-size: 11.5px; font-weight: 550; }
+.report-doc-metrics strong { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.report-doc table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.report-doc th, .report-doc td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.report-doc thead th { color: var(--secondary); font-size: 11px; font-weight: 650; border-bottom-color: var(--border-strong); }
+.report-doc tr { break-inside: avoid; }
+.report-doc .right { text-align: right; }
+.report-doc-note { color: var(--muted); font-size: 11.5px; }
+.report-doc-insights { display: grid; gap: 8px; }
+.report-doc-insights li { display: grid; gap: 2px; }
+.report-doc-insights em { color: var(--secondary); font-style: normal; }
+.report-doc-records td span { display: block; color: var(--secondary); }
+.report-doc-foot { padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
+.print-actions { position: sticky; top: 12px; z-index: 2; display: flex; justify-content: flex-end; gap: 8px; }
+@page { size: A4; margin: 14mm 12mm; }
+@media print {
+  body { background: #fff; }
+  .report-doc { width: auto; margin: 0; padding: 0; border: 0; }
+  .report-doc * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+@media (max-width: 640px) {
+  .report-doc { padding: 20px 16px; }
+  .report-doc-scope, .report-doc-metrics { grid-template-columns: 1fr 1fr; }
+  .report-doc-summary > div { grid-template-columns: 1fr; gap: 0; }
+}

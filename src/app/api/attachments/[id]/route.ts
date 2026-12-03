@@ -1,10 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { canOpenFile } from "@/lib/auth/scope";
 import { currentViewer } from "@/lib/auth/session";
 import { canPreview } from "@/lib/attachments";
 import { db, schema } from "@/lib/db";
 import { openFile, removeFiles, usesObjectStorage } from "@/lib/files/storage";
 
-const { attachments, attachmentContents, workLogs } = schema;
+const { attachments, attachmentContents, workLogs, users } = schema;
 const refuse = (status: number, message: string) => Response.json({ ok: false, message }, { status });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -18,13 +19,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!UUID.test(id)) return refuse(404, "File not found.");
   const [row] = await db
-    .select({ file: attachments, content: attachmentContents.content, deletedAt: workLogs.deletedAt })
+    .select({ file: attachments, content: attachmentContents.content, deletedAt: workLogs.deletedAt, ownerDepartmentId: users.departmentId })
     .from(attachments)
+    .innerJoin(users, eq(users.id, attachments.userId))
     .leftJoin(attachmentContents, eq(attachmentContents.attachmentId, attachments.id))
     .leftJoin(workLogs, eq(workLogs.id, attachments.workLogId))
     .where(eq(attachments.id, id))
     .limit(1);
-  const allowed = row && !row.deletedAt && (row.file.userId === viewer.id || (viewer.role === "executive" && row.file.workLogId));
+  const allowed = row && !row.deletedAt && canOpenFile(viewer, { ownerId: row.file.userId, ownerDepartmentId: row.ownerDepartmentId, attachedToRecord: Boolean(row.file.workLogId) });
   if (!allowed) return refuse(404, "File not found.");
 
   // The contents are in the database on a laptop and in object storage when hosted.

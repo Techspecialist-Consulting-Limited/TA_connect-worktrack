@@ -26,14 +26,15 @@ function send(file: File, onProgress: (share: number) => void): Promise<Attachme
       if (request.status === 200 && reply?.attachment) resolve(reply.attachment);
       else reject(new Error(reply?.message ?? "The upload failed."));
     };
-    request.onerror = () => reject(new Error("The upload failed. Check the connection."));
+    request.onerror = () => reject(new Error("Upload failed. Check the connection."));
     const body = new FormData();
     body.append("file", file);
     request.send(body);
   });
 }
 
-export function FileField({ files, onChange, onBusy, onUploaded, error }: {
+export function FileField({ files, onChange, onBusy, onUploaded, error, compact }: {
+  compact?: boolean;
   files: Attachment[];
   onChange: (update: (current: Attachment[]) => Attachment[]) => void;
   onBusy: (busy: boolean) => void;
@@ -71,7 +72,7 @@ export function FileField({ files, onChange, onBusy, onUploaded, error }: {
     let room = MAX_FILES_PER_RECORD - files.length - uploads.length;
     const queued: Pending[] = [];
     for (const file of Array.from(chosen)) {
-      const problem = fileProblem(file.name, file.size) ?? (room <= 0 ? `A record holds up to ${MAX_FILES_PER_RECORD} files.` : null);
+      const problem = fileProblem(file.name, file.size) ?? (room <= 0 ? `Up to ${MAX_FILES_PER_RECORD} files per work entry.` : null);
       if (problem) {
         setRefusal(problem);
         continue;
@@ -89,7 +90,7 @@ export function FileField({ files, onChange, onBusy, onUploaded, error }: {
     <div className="field">
       <span className="label">Attachments<em>Optional</em></span>
       <div
-        className="dropzone"
+        className={compact ? "dropzone dropzone-compact" : "dropzone"}
         data-over={over || undefined}
         data-full={full || undefined}
         onDragOver={(event) => {
@@ -109,11 +110,11 @@ export function FileField({ files, onChange, onBusy, onUploaded, error }: {
         <Upload size={18} aria-hidden="true" />
         <p>
           {full ? (
-            `This record holds ${MAX_FILES_PER_RECORD} files. Remove one to add another.`
+            `File limit reached (${MAX_FILES_PER_RECORD}). Remove a file to add another.`
           ) : (
             <>
-              <span>Drop files here or <button type="button" className="link" onClick={() => input.current?.click()}>browse</button></span>
-              <span className="dropzone-hint">Up to {MAX_FILES_PER_RECORD} files of 10 MB: documents, spreadsheets, slides, text or images. No patient or beneficiary data.</span>
+              <span>{compact ? "Drop files or " : "Drop files here or "}<button type="button" className="link" onClick={() => input.current?.click()}>browse</button></span>
+              {compact ? null : <span className="dropzone-hint">Up to {MAX_FILES_PER_RECORD} files of 10 MB. No patient or beneficiary data.</span>}
             </>
           )}
         </p>

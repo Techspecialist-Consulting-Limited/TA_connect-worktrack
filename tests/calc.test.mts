@@ -8,12 +8,12 @@ const record = (workDate: string, durationMinutes: number, userId = "a") => ({ u
 
 test("a Tuesday: 3.5 + 3 is 6.5 hours, and 3 more makes 8.5 regular and 1 overtime", () => {
   assert.equal(dayFigures(210 + 180, "2026-12-01").overtime, 0);
-  assert.deepEqual(dayFigures(210 + 180 + 180, "2026-12-01"), { actual: 570, expected: 510, regular: 510, overtime: 60, unreported: 0 });
+  assert.deepEqual(dayFigures(210 + 180 + 180, "2026-12-01"), { actual: 570, expected: 510, regular: 510, overtime: 60, unreported: 0, leave: 0 });
 });
 
 test("Friday has 6 standard hours and a weekend has none", () => {
-  assert.deepEqual(dayFigures(420, "2026-12-04"), { actual: 420, expected: 360, regular: 360, overtime: 60, unreported: 0 });
-  assert.deepEqual(dayFigures(120, "2026-12-05"), { actual: 120, expected: 0, regular: 0, overtime: 120, unreported: 0 });
+  assert.deepEqual(dayFigures(420, "2026-12-04"), { actual: 420, expected: 360, regular: 360, overtime: 60, unreported: 0, leave: 0 });
+  assert.deepEqual(dayFigures(120, "2026-12-05"), { actual: 120, expected: 0, regular: 0, overtime: 120, unreported: 0, leave: 0 });
 });
 
 test("a short day never cancels another day's overtime", () => {

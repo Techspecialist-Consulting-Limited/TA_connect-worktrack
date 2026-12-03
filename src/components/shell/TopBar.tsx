@@ -20,13 +20,15 @@ export function TopBar({ viewer, signOutAction }: {
       <Link href={HOME[viewer.role]} className="topbar-brand" aria-label="WorkTrack home">
         <Brand />
       </Link>
-      <nav aria-label="Main">
-        {NAVIGATION[viewer.role].map((item) => (
-          <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      {NAVIGATION[viewer.role].length ? (
+        <nav aria-label="Main">
+          {NAVIGATION[viewer.role].map((item) => (
+            <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
       <button type="button" {...menu.trigger} className="topbar-user" aria-label={`Account: ${viewer.fullName}`}>
         <Avatar name={viewer.fullName} url={viewer.avatarUrl} size={34} />
         <span className="topbar-name">{viewer.fullName}</span>

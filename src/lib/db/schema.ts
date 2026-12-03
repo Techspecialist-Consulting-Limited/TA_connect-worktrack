@@ -17,7 +17,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
-export const userRole = pgEnum("user_role", ["staff", "executive"]);
+export const userRole = pgEnum("user_role", ["staff", "executive", "supervisor"]);
 export const workStatus = pgEnum("work_status", ["in_progress", "completed", "blocked"]);
 export const workLocation = pgEnum("work_location", ["office", "field", "remote", "other"]);
 
@@ -155,6 +155,25 @@ export const auditEvents = pgTable(
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("audit_events_entity_idx").on(t.entityType, t.entityId)]
+);
+
+/**
+ * A stretch of leave: whole scheduled working days from start to end, inclusive. It is not a
+ * work record and holds no hours of its own; the schedule says what each day covers. Cancelled
+ * leave is kept for the audit trail. Overlapping live periods are refused by the database.
+ */
+export const leavePeriods = pgTable(
+  "leave_periods",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    endDate: date("end_date", { mode: "string" }).notNull(),
+    version: integer("version").notNull().default(1),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("leave_periods_user_idx").on(t.userId, t.startDate), check("leave_periods_dates_check", sql`end_date >= start_date`)]
 );
 
 /** Backend configuration, such as the working schedule. There is no screen for it. */

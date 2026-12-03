@@ -35,10 +35,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     <div className="page page-narrow">
       <PageHeader
         title="Profile"
-        context="Your details and sign-in."
+        context="Personal details and sign-in"
         actions={
           <form action={signOutAction}>
-            <button type="submit" className="btn"><LogOut size={16} aria-hidden="true" /> Sign out</button>
+            <button type="submit" className="btn"><LogOut size={16} aria-hidden="true" /> Sign Out</button>
           </form>
         }
       />
@@ -49,7 +49,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </dl>
       </Panel>
       {viewer.role === "staff" ? (
-        <Panel title="Assigned programmes">
+        <Panel title="Assigned Programmes">
           <div className="panel-body">
             {mine.length ? (
               <ul className="chip-list">{mine.map((p) => <li key={p.id}><ProgrammeChip name={p.name} colour={colours[p.id]} /></li>)}</ul>
@@ -57,7 +57,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </div>
         </Panel>
       ) : null}
-      <Panel title="Password" note="Changing it signs out every other session.">
+      <Panel title="Password" note="Changing it signs out all other sessions">
         <div className="panel-body"><PasswordForm changed={(await searchParams).password === "changed"} /></div>
       </Panel>
     </div>

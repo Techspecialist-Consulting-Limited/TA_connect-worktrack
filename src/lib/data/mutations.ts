@@ -10,6 +10,7 @@ import { lagosToday } from "../dates";
 import { db, schema } from "../db";
 import { removeFiles } from "../files/storage";
 import { hours } from "../format";
+import { leaveOn } from "./leave";
 import { LIMITS, validateWorkLog, type FieldErrors, type WorkLogInput } from "../work-log";
 
 const { workLogs, programmes, attachments, auditEvents } = schema;
@@ -44,17 +45,17 @@ async function ownRecord(tx: Tx, viewer: Viewer, id: string, version: number | u
   const [current] = UUID.test(id)
     ? await tx.select().from(workLogs).where(and(eq(workLogs.id, id), eq(workLogs.userId, viewer.id), isNull(workLogs.deletedAt))).limit(1)
     : [];
-  if (!current) throw new Refused("This record no longer exists.");
-  if (current.version !== version) throw new Refused("This record was changed elsewhere. Close this form and open it again.");
+  if (!current) throw new Refused("This work entry no longer exists.");
+  if (current.version !== version) throw new Refused("This work entry was changed in another window. Close the form and open it again.");
   return current;
 }
 
 export async function saveWorkLog(viewer: Viewer, input: WorkLogInput): Promise<Result> {
-  if (viewer.role !== "staff") return { ok: false, message: "Only staff record work." };
+  if (viewer.role !== "staff") return { ok: false, message: "Only staff can report work." };
   const fields = validateWorkLog(input, lagosToday(), MAX_FILES_PER_RECORD);
-  if (Object.keys(fields).length) return { ok: false, message: "Check the marked fields.", fields };
+  if (Object.keys(fields).length) return { ok: false, message: "Correct the highlighted fields.", fields };
   const fileIds = [...new Set(input.attachmentIds)];
-  if (!UUID.test(input.programmeId) || !fileIds.every((id) => UUID.test(id))) return { ok: false, message: "Something in the form is not valid." };
+  if (!UUID.test(input.programmeId) || !fileIds.every((id) => UUID.test(id))) return { ok: false, message: "The form contains invalid values." };
 
   // Files taken off the record; their stored contents go once the change is committed.
   let removedFiles: string[] = [];
@@ -63,7 +64,12 @@ export async function saveWorkLog(viewer: Viewer, input: WorkLogInput): Promise<
 
     const [programme] = await tx.select().from(programmes).where(eq(programmes.id, input.programmeId)).limit(1);
     if (!programme || (!programme.isActive && current?.programmeId !== programme.id)) {
-      throw new Refused("Check the marked fields.", { programmeId: "Choose a programme." });
+      throw new Refused("Correct the highlighted fields.", { programmeId: "Select a programme." });
+    }
+
+    // A day of leave takes no work; the leave is changed first.
+    if (await leaveOn(tx, viewer.id, input.workDate)) {
+      throw new Refused("This date is covered by recorded leave. Edit or cancel the leave to report work on it.");
     }
 
     const others = [eq(workLogs.userId, viewer.id), eq(workLogs.workDate, input.workDate), isNull(workLogs.deletedAt)];
@@ -71,7 +77,7 @@ export async function saveWorkLog(viewer: Viewer, input: WorkLogInput): Promise<
     const [{ total }] = await tx.select({ total: sum(workLogs.durationMinutes) }).from(workLogs).where(and(...others));
     const recorded = Number(total ?? 0);
     if (recorded + input.durationMinutes > LIMITS.dayMinutes) {
-      throw new Refused("Check the marked fields.", { durationMinutes: `${hours(recorded)} is already recorded on this date. A day has 24 hours.` });
+      throw new Refused("Correct the highlighted fields.", { durationMinutes: `${hours(recorded)} already reported on this date. Time Spent cannot exceed 24 hours in a day.` });
     }
 
     const values = {
@@ -93,7 +99,7 @@ export async function saveWorkLog(viewer: Viewer, input: WorkLogInput): Promise<
     if (fileIds.length) {
       const owned = await tx.select().from(attachments).where(and(inArray(attachments.id, fileIds), eq(attachments.userId, viewer.id)));
       if (owned.length !== fileIds.length || owned.some((file) => file.workLogId && file.workLogId !== saved.id)) {
-        throw new Refused("Check the marked fields.", { attachmentIds: "A file is no longer available. Add it again." });
+        throw new Refused("Correct the highlighted fields.", { attachmentIds: "A file is no longer available. Add it again." });
       }
       await tx.update(attachments).set({ workLogId: saved.id }).where(inArray(attachments.id, fileIds));
     }
@@ -117,7 +123,7 @@ export async function saveWorkLog(viewer: Viewer, input: WorkLogInput): Promise<
 }
 
 export async function deleteWorkLog(viewer: Viewer, id: string, version: number): Promise<Result> {
-  if (viewer.role !== "staff") return { ok: false, message: "Only staff change work records." };
+  if (viewer.role !== "staff") return { ok: false, message: "Only staff can change work records." };
   return change(viewer.id, async (tx) => {
     const current = await ownRecord(tx, viewer, id, version);
     await tx.update(workLogs).set({ deletedAt: new Date(), version: current.version + 1, updatedAt: new Date() }).where(eq(workLogs.id, current.id));

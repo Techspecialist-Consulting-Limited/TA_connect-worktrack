@@ -90,7 +90,7 @@ export function SignIn({ children, startOpen }: { children: React.ReactNode; sta
                   <em>{hours}h</em>
                 </div>
               ))}
-              <p><span>Standard week</span><strong>40h</strong></p>
+              <p><span>Scheduled Hours</span><strong>40h</strong></p>
             </div>
           </div>
           <div className="signin-main">

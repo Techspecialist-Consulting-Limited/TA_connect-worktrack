@@ -8,7 +8,7 @@ import { Calendar, MonthGrid } from "./Calendar";
 import { usePopover } from "./Popover";
 
 /** A button showing a date, opening the calendar. */
-export function DatePicker({ value, today, min, max, onChange, label, labelId, placeholder = "Choose a date", invalid, format = "medium", className, align }: {
+export function DatePicker({ value, today, min, max, onChange, label, labelId, placeholder = "Choose a date", invalid, format = "medium", className, align, display }: {
   value: string;
   today: string;
   min?: string;
@@ -21,9 +21,11 @@ export function DatePicker({ value, today, min, max, onChange, label, labelId, p
   format?: "medium" | "long" | "short";
   className?: string;
   align?: "start" | "end";
+  /** Shown on the button in place of the date, such as the week it falls in. */
+  display?: string;
 }) {
   const pop = usePopover({ align });
-  const shown = !value ? placeholder : format === "long" ? longDate(value) : format === "short" ? `${shortDate(value)} ${value.slice(0, 4)}` : mediumDate(value);
+  const shown = display && value ? display : !value ? placeholder : format === "long" ? longDate(value) : format === "short" ? `${shortDate(value)} ${value.slice(0, 4)}` : mediumDate(value);
   return (
     <>
       <button

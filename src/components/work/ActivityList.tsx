@@ -16,14 +16,14 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
       <p>{activity.description}</p>
       {activity.blocker ? (
         <div className="activity-blocker">
-          <h4>Blocker</h4>
+          <h4>Blocker Details</h4>
           <p>{activity.blocker}</p>
         </div>
       ) : null}
       {activity.outcome || activity.location ? (
         <dl>
-          {activity.outcome ? (<div><dt>Outcome or next steps</dt><dd>{activity.outcome}</dd></div>) : null}
-          {activity.location ? (<div><dt>Location</dt><dd>{LOCATION_LABELS[activity.location]}</dd></div>) : null}
+          {activity.outcome ? (<div><dt>Outcome or Next Steps</dt><dd>{activity.outcome}</dd></div>) : null}
+          {activity.location ? (<div><dt>Work Location</dt><dd>{LOCATION_LABELS[activity.location]}</dd></div>) : null}
         </dl>
       ) : null}
       {activity.attachments.length ? <AttachmentList files={activity.attachments} /> : null}
@@ -31,7 +31,9 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
   );
 }
 
-function ActivityRow({ activity, colour, onEdit, onDelete, startOpen }: {
+function ActivityRow({ activity, colour, onEdit, onDelete, startOpen, editing, context }: {
+  editing?: boolean;
+  context?: string;
   activity: Activity;
   colour?: string;
   onEdit?: (a: Activity) => void;
@@ -41,12 +43,13 @@ function ActivityRow({ activity, colour, onEdit, onDelete, startOpen }: {
   const [open, setOpen] = useState(Boolean(startOpen));
   const count = activity.attachments.length;
   return (
-    <li className="activity" data-open={open}>
+    <li className="activity" data-open={open} data-editing={editing || undefined}>
       <div className="activity-row">
         {/* The button stretches over the whole row; the menu sits above it. */}
         <button type="button" className="activity-main" aria-expanded={open} onClick={() => setOpen(!open)}>
           <ChevronRight size={16} className="activity-caret" aria-hidden="true" />
           <span className="activity-text">
+            {context ? <span className="activity-context">{context}</span> : null}
             <strong>{activity.title}</strong>
             <ProgrammeChip name={activity.programme} colour={colour} />
             {open ? null : <span className="activity-excerpt">{activity.description}</span>}
@@ -75,28 +78,35 @@ function ActivityRow({ activity, colour, onEdit, onDelete, startOpen }: {
 }
 
 /** Work as a table of rows that open to show everything about them. It reflows to fit its box. */
-export function ActivityList({ activities, colours, onEdit, onDelete, expanded, headings }: {
+export function ActivityList({ activities, colours, onEdit, onDelete, expanded, headings, editingId, editor, context }: {
   activities: Activity[];
   colours?: Record<string, string>;
   onEdit?: (a: Activity) => void;
   onDelete?: (a: Activity) => void;
   expanded?: boolean;
   headings?: boolean;
+  /** The activity being edited in place, and what to show in its row. */
+  editingId?: string | null;
+  editor?: (activity: Activity) => React.ReactNode;
+  /** A line above each title, such as the date and who reported it, where the list holds several people's work. */
+  context?: Record<string, string>;
 }) {
   return (
     <div className={onEdit ? "activities has-menu" : "activities"}>
       {headings ? (
         <div className="activity-headings" aria-hidden="true">
-          <span>Activity</span>
+          <span>Work Entry</span>
           <span>Status</span>
-          <span className="activity-hours">Time</span>
+          <span className="activity-hours">Hours</span>
           <span>Files</span>
           {onEdit ? <span /> : null}
         </div>
       ) : null}
       <ul>
-        {activities.map((activity) => (
-          <ActivityRow key={activity.id} activity={activity} colour={colours?.[activity.programmeId]} onEdit={onEdit} onDelete={onDelete} startOpen={expanded} />
+        {activities.map((activity) => activity.id === editingId && editor ? (
+          <li key={activity.id} className="activity activity-editing">{editor(activity)}</li>
+        ) : (
+          <ActivityRow key={activity.id} activity={activity} colour={colours?.[activity.programmeId]} onEdit={onEdit} onDelete={onDelete} startOpen={expanded} editing={activity.id === editingId} context={context?.[activity.id]} />
         ))}
       </ul>
     </div>

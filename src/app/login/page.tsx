@@ -12,7 +12,7 @@ import "./login.css";
 export const metadata: Metadata = { title: { absolute: "WorkTrack for TA Connect" } };
 
 const PARTS = [
-  { Icon: NotebookPen, title: "Daily work reporting", text: "Log each activity once, with its programme, time, status and evidence." },
+  { Icon: NotebookPen, title: "Daily work reporting", text: "Log each work entry once, with its programme, time, status and evidence." },
   { Icon: TableProperties, title: "Automatic timesheets", text: "Each month’s timesheet is built from those records, ready for Excel or printing." },
   { Icon: ChartColumnBig, title: "Executive intelligence", text: "See who has reported today, read the work, and follow patterns across programmes." },
 ];

@@ -43,7 +43,7 @@ export function TitleField({ value, titles, onChange, invalid, labelId, maxLengt
         aria-invalid={invalid || undefined}
         aria-activedescendant={showing && active >= 0 ? `${list}-${active}` : undefined}
         autoComplete="off"
-        placeholder="For example, Training readiness review"
+        placeholder="e.g. Training readiness review"
         value={value}
         maxLength={maxLength}
         onClick={() => setOpen(true)}
@@ -74,8 +74,8 @@ export function TitleField({ value, titles, onChange, invalid, labelId, maxLengt
       />
       {showing ? (
         <div className="combo-list suggestions">
-          <p aria-hidden="true">Used recently</p>
-          <ul id={list} role="listbox" aria-label="Titles used recently">
+          <p aria-hidden="true">Recent Titles</p>
+          <ul id={list} role="listbox" aria-label="Recent Titles">
             {matches.map((title, index) => (
               <li
                 key={title}

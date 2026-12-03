@@ -1,5 +1,8 @@
 /** The pieces every page is built from: its heading, summary figures, panels and empty states. */
 
+import Link from "next/link";
+import { InfoTip } from "./InfoTip";
+
 export function PageHeader({ title, context, actions }: { title: React.ReactNode; context?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <header className="page-head">
@@ -12,12 +15,16 @@ export function PageHeader({ title, context, actions }: { title: React.ReactNode
   );
 }
 
-export function Metrics({ children, columns, className }: { children: React.ReactNode; columns: 3 | 4 | 5; className?: string }) {
+export function Metrics({ children, columns, className }: { children: React.ReactNode; columns: 3 | 4 | 5 | 6; className?: string }) {
   return <dl className={["metrics", `metrics-${columns}`, className].filter(Boolean).join(" ")}>{children}</dl>;
 }
 
-export function MetricCard({ label, value, unit, note, meter, tone }: {
+export function MetricCard({ label, value, unit, note, meter, tone, trend, hint, href }: {
   label: string;
+  /** Where the figure's breakdown opens. The whole card is the link. */
+  href?: string;
+  /** How the figure is worked out, shown in a tooltip beside the label. */
+  hint?: React.ReactNode;
   value: React.ReactNode;
   unit?: string;
   /** A short line under the figure: what it counts, or how it compares. */
@@ -25,10 +32,12 @@ export function MetricCard({ label, value, unit, note, meter, tone }: {
   /** A share from 0 to 1 drawn as a thin bar. The figure beside it already says it. */
   meter?: number | null;
   tone?: "accent" | "warn";
+  /** A small line of the last few days, under the figure. */
+  trend?: React.ReactNode;
 }) {
   return (
-    <div className={tone ? `metric metric-${tone}` : "metric"}>
-      <dt>{label}</dt>
+    <div className={[tone ? `metric metric-${tone}` : "metric", href ? "metric-has-link" : ""].join(" ").trim()}>
+      <dt>{href ? <Link className="metric-link" href={href} scroll={false}>{label}</Link> : label}{hint ? <InfoTip label={label}>{hint}</InfoTip> : null}</dt>
       <dd className="metric-value">
         {value}
         {unit && value !== "N/A" ? <small>{unit}</small> : null}
@@ -36,6 +45,7 @@ export function MetricCard({ label, value, unit, note, meter, tone }: {
       {meter !== undefined && meter !== null ? (
         <dd className="meter" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, meter * 100))}%` }} /></dd>
       ) : null}
+      {trend ? <dd className="metric-trend">{trend}</dd> : null}
       {note ? <dd className="metric-note">{note}</dd> : null}
     </div>
   );

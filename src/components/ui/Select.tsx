@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePopover } from "./Popover";
 
@@ -11,6 +11,12 @@ export interface Option {
   keywords?: string;
   /** A colour dot, for a programme. */
   colour?: string;
+  /** A line above the option, setting it apart from those before it. */
+  divider?: boolean;
+  /** A small tag beside the label. */
+  tag?: string;
+  /** The option opens something further, shown with a chevron. */
+  opens?: boolean;
 }
 
 /**
@@ -151,14 +157,15 @@ export function Select({ value, options, onChange, label, labelId, placeholder =
                   id={`${id}-${index}`}
                   role="option"
                   aria-selected={option.value === value}
-                  className={index === current ? "is-active" : undefined}
+                  className={[index === current ? "is-active" : "", option.divider && index > 0 ? "has-divider" : ""].filter(Boolean).join(" ") || undefined}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseMove={() => setActive(index)}
                   onClick={() => choose(option.value)}
                 >
                   {option.colour ? <i className="dot" style={{ background: option.colour }} /> : null}
                   <span>{option.label}</span>
-                  {option.value === value ? <Check size={15} aria-hidden="true" /> : null}
+                  {option.tag ? <span className="option-tag">{option.tag}</span> : null}
+                  {option.opens ? <ChevronRight size={15} className="option-opens" aria-hidden="true" /> : option.value === value ? <Check size={15} aria-hidden="true" /> : null}
                 </li>
               ))}
             </ul>

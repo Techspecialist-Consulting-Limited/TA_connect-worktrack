@@ -14,6 +14,7 @@ export interface Viewer {
   staffCode: string;
   jobTitle: string;
   department: string | null;
+  departmentId: string | null;
   avatarUrl: string | null;
 }
 
@@ -33,14 +34,14 @@ export const currentViewer = cache(async (): Promise<Viewer | null> => {
     .limit(1);
   if (!row || !row.user.isActive || row.user.passwordVersion !== claim.passwordVersion) return null;
   const { id, email, role, fullName, staffCode, jobTitle, avatarUrl } = row.user;
-  return { id, email, role, fullName, staffCode, jobTitle, avatarUrl, department: row.department };
+  return { id, email, role, fullName, staffCode, jobTitle, avatarUrl, department: row.department, departmentId: row.user.departmentId };
 });
 
-/** For pages: sends anyone without the role to where they belong. */
-export async function requirePage(role: Role): Promise<Viewer> {
+/** For pages: sends anyone without one of the roles to where they belong. */
+export async function requirePage(roles: Role | Role[]): Promise<Viewer> {
   const viewer = await currentViewer();
   if (!viewer) redirect("/login");
-  if (viewer.role !== role) redirect(HOME[viewer.role]);
+  if (!(Array.isArray(roles) ? roles : [roles]).includes(viewer.role)) redirect(HOME[viewer.role]);
   return viewer;
 }
 
@@ -51,9 +52,9 @@ export class AccessError extends Error {
 }
 
 /** For actions and API routes: refuses instead of redirecting. */
-export async function requireViewer(role?: Role): Promise<Viewer> {
+export async function requireViewer(roles?: Role | Role[]): Promise<Viewer> {
   const viewer = await currentViewer();
   if (!viewer) throw new AccessError(401, "Please sign in again.");
-  if (role && viewer.role !== role) throw new AccessError(403, "You do not have access to this.");
+  if (roles && !(Array.isArray(roles) ? roles : [roles]).includes(viewer.role)) throw new AccessError(403, "You do not have access to this.");
   return viewer;
 }

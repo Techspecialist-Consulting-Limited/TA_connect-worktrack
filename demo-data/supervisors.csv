@@ -1,0 +1,7 @@
+staff_id,full_name,email,job_title,department
+TAC-S001,Ibrahim Danladi,ibrahim.danladi@demo.taconnect.test,Programmes Supervisor,Programmes
+TAC-S002,Chiamaka Eze,chiamaka.eze@demo.taconnect.test,Operations Supervisor,Operations
+TAC-S003,Babatunde Oyelaran,babatunde.oyelaran@demo.taconnect.test,Monitoring and Evaluation Supervisor,Monitoring and Evaluation
+TAC-S004,Halima Yusuf,halima.yusuf@demo.taconnect.test,Communications Supervisor,Communications
+TAC-S005,Emeka Obi,emeka.obi@demo.taconnect.test,Grants and Partnerships Supervisor,Grants and Partnerships
+TAC-S006,Folasade Adewale,folasade.adewale@demo.taconnect.test,Finance Supervisor,Finance

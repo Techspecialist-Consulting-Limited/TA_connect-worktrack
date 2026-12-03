@@ -3,7 +3,7 @@ import { isDateKey } from "./dates.ts";
 
 export const STATUSES = ["in_progress", "completed", "blocked"] as const;
 export type Status = (typeof STATUSES)[number];
-export const STATUS_LABELS: Record<Status, string> = { in_progress: "In progress", completed: "Completed", blocked: "Blocked" };
+export const STATUS_LABELS: Record<Status, string> = { in_progress: "Ongoing", completed: "Completed", blocked: "Blocked" };
 
 export const LOCATIONS = ["office", "field", "remote", "other"] as const;
 export type Location = (typeof LOCATIONS)[number];
@@ -62,20 +62,20 @@ export type FieldErrors = Partial<Record<"workDate" | "programmeId" | "title" | 
 
 export function validateWorkLog(input: WorkLogInput, today: string, maxFiles: number): FieldErrors {
   const errors: FieldErrors = {};
-  if (!isDateKey(input.workDate)) errors.workDate = "Choose a date.";
-  else if (input.workDate > today) errors.workDate = "Work cannot be recorded for a future date.";
-  if (!input.programmeId) errors.programmeId = "Choose a programme.";
-  if (!input.title.trim()) errors.title = "Give the activity a short title.";
-  else if (input.title.length > LIMITS.title) errors.title = `Keep the title under ${LIMITS.title} characters.`;
-  if (!input.description.trim()) errors.description = "Describe the work you did.";
-  else if (input.description.length > LIMITS.description) errors.description = `Keep the description under ${LIMITS.description} characters.`;
+  if (!isDateKey(input.workDate)) errors.workDate = "Select a date.";
+  else if (input.workDate > today) errors.workDate = "Work cannot be reported for a future date.";
+  if (!input.programmeId) errors.programmeId = "Select a programme.";
+  if (!input.title.trim()) errors.title = "Enter a title.";
+  else if (input.title.length > LIMITS.title) errors.title = `Title must be under ${LIMITS.title} characters.`;
+  if (!input.description.trim()) errors.description = "Enter a work description.";
+  else if (input.description.length > LIMITS.description) errors.description = `Work Description must be under ${LIMITS.description} characters.`;
   const minutes = input.durationMinutes;
-  if (!Number.isInteger(minutes) || minutes <= 0) errors.durationMinutes = "Enter how long the work took.";
-  else if (minutes > LIMITS.dayMinutes) errors.durationMinutes = "A day has 24 hours.";
-  if (!STATUSES.includes(input.status as Status)) errors.status = "Choose a status.";
-  if (input.status === "blocked" && !input.blocker.trim()) errors.blocker = "Say briefly what is blocking the work.";
-  else if (input.blocker.length > LIMITS.blocker) errors.blocker = `Keep the blocker under ${LIMITS.blocker} characters.`;
-  if (input.outcome.length > LIMITS.outcome) errors.outcome = `Keep this under ${LIMITS.outcome} characters.`;
+  if (!Number.isInteger(minutes) || minutes <= 0) errors.durationMinutes = "Enter the time spent.";
+  else if (minutes > LIMITS.dayMinutes) errors.durationMinutes = "Time Spent cannot exceed 24 hours.";
+  if (!STATUSES.includes(input.status as Status)) errors.status = "Select a status.";
+  if (input.status === "blocked" && !input.blocker.trim()) errors.blocker = "Enter the blocker details.";
+  else if (input.blocker.length > LIMITS.blocker) errors.blocker = `Blocker Details must be under ${LIMITS.blocker} characters.`;
+  if (input.outcome.length > LIMITS.outcome) errors.outcome = `Outcome or Next Steps must be under ${LIMITS.outcome} characters.`;
   if (input.attachmentIds.length > maxFiles) errors.attachmentIds = `Attach no more than ${maxFiles} files.`;
   return errors;
 }

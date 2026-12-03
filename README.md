@@ -1,6 +1,6 @@
 # TA Connect WorkTrack (demonstration)
 
-Staff record daily work; timesheets are generated from it; executives see who has reported, read the work and its evidence, and analyse it. All people and records are made up. It runs on this computer, or against a Neon database and file storage.
+Staff record daily work and leave on My Records and see their Timesheet. Supervisors (their own team) and executives (every team) have two pages: Overview (daily, weekly or monthly; executives see teams first, with a switch to staff) and Analytics & Reports (one page: figures, Requires Attention cards, staff contributions, programme allocation, work entry status, team comparison for executives, reporting coverage, work challenges, work hours trend, overtime and forecast). Clicking opens centred windows that stack: a team's report, a figure's breakdown, a person's monthly timesheet, then a day, week or month. Reports are generated as PDF (print to PDF) or Excel for the period, team, staff member and programme chosen. All people and records are made up. It runs on this computer, or against a Neon database and file storage.
 
 ## Run it
 
@@ -58,12 +58,14 @@ The database tests create and remove their own database and are skipped when Pos
 
 ## How figures are worked out
 
-Per person per date, in `src/lib/calc.ts`: regular = recorded up to the standard day; overtime = above it; unreported = below it. Totals add up the daily results. Standard day: Monday to Thursday 8.5 hours, Friday 6, weekend 0 (stored in the `settings` table).
+Per person per date, in `src/lib/calc.ts`: Regular Hours = hours worked up to the day's expected hours; Overtime Hours = above them; Outstanding Hours = below them. Totals add up the daily results. Scheduled day: Monday to Thursday 8.5 hours, Friday 6, weekend 0 (stored in the `settings` table).
+
+- Leave: a day of recorded leave expects 0 hours; its scheduled hours are Leave Hours. Expected reporting hours = scheduled hours less leave. Leave never counts as hours worked, programme hours or overtime, and a person on leave is not a missing report. Reporting Coverage = reported eligible working days / eligible working days (N/A when there are none).
 
 - Coverage, standard and unreported hours cover completed days; today is excluded.
-- Analytics periods: this month, last month, last 7 days, this week, today or chosen dates, each set against the earlier period shown beside it.
+- Overview cards show the chosen day and the past seven days; the Excel export takes this month, last month, last 7 days, this week, today or chosen dates.
 - With a programme chosen, only recorded time is shown for it; overtime and coverage are N/A.
-- Month-end projection: recorded to date plus the average completed working day for each working day left. Needs 5 completed working days and 60% reporting.
+- Month-end projection: recorded to date plus the average completed working day for each working day left, less recorded future leave. Needs 5 completed working days and 60% reporting.
 - Insights follow fixed rules in `src/lib/reporting/insights.ts`.
 
 ## Interface
@@ -78,7 +80,7 @@ Programme names and structure; staff assignments; the standard day (especially F
 
 - Timesheet confirmation and executive review (the brief ranks it secondary). Signature lines are left blank.
 - PDF is saved through the browser's print window; there is no separate PDF file export.
-- Analytics export is Excel only.
+- The PDF report is a print-ready page saved through the browser's print dialog (Save as PDF); no PDF library is added.
 - Online hosting. The app refuses any database that is not on this computer.
 - No TA Connect logo or visual reference was supplied; a text wordmark is used.
-- Public holidays and leave are not known to the system.
+- Public holidays are not known to the system. Leave is generic (no leave types, requests or approval); the TA Connect workbook's leave classifications are not used yet.

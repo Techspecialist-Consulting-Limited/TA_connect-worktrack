@@ -27,6 +27,10 @@
 .select-body li svg { flex: none; color: var(--accent); }
 .select-body li[aria-selected="true"] { font-weight: 600; }
 .select-body li.is-active { background: var(--accent-tint); }
+.select-body li.has-divider { position: relative; margin-top: 11px; }
+.select-body li.has-divider::before { content: ""; position: absolute; top: -6px; right: 4px; left: 4px; border-top: 1px solid var(--border); }
+.select-body li span.option-tag { flex: none; padding: 1px 7px; border-radius: 999px; background: var(--leave-tint); color: var(--leave); font-size: 11.5px; font-weight: 600; }
+.select-body li svg.option-opens { color: var(--muted); }
 .select-body ul:focus-visible li.is-active { box-shadow: inset 0 0 0 2px var(--accent); }
 .select-empty { padding: 4px 16px 14px; color: var(--muted); font-size: 13.5px; }
 
@@ -71,6 +75,17 @@ button.calendar-title:hover { background: var(--subtle); }
 .modal::backdrop { background: rgb(20 20 34 / 0.42); animation: fade 200ms ease; }
 .modal-card { width: min(680px, calc(100vw - 32px)); }
 .modal-form { width: min(700px, calc(100vw - 32px)); }
+.modal-drill { width: min(800px, calc(100vw - 32px)); }
+.modal-wide { width: min(1180px, calc(100vw - 32px)); }
+/* The person window is as wide as a page, so their timesheet is the same size as on the staff Timesheet page. */
+.modal-person { width: min(1400px, calc(100vw - 32px)); height: 90dvh; }
+.modal-team { width: min(1440px, calc(100vw - 24px)); height: 92dvh; max-height: 92dvh; }
+/* Stacked windows: only the top one shows. Those beneath keep their place and scroll for when it closes. */
+.modal[open]:has(~ .modal[open]) { visibility: hidden; animation: none; }
+.modal[open]:has(~ .modal[open])::backdrop { background: transparent; }
+.modal-trail { display: flex; padding: 10px 16px 0 16px; }
+.modal-trail + .modal-head { padding-top: 6px; }
+.modal-trail .btn { gap: 4px; padding-inline: 8px 10px; color: var(--secondary); }
 .modal-drawer { width: min(620px, 100vw); height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; border-width: 0 0 0 1px; border-radius: 0; }
 .modal-drawer[open] { animation: slide 220ms var(--ease); }
 .modal-frame { display: flex; flex: 1; flex-direction: column; min-height: 0; }
@@ -94,7 +109,7 @@ button.calendar-title:hover { background: var(--subtle); }
 .toast button { margin-left: 6px; padding: 2px 4px; border: 0; background: none; color: #c9c5ff; font-weight: 600; text-decoration: underline; cursor: pointer; }
 
 @media (max-width: 640px) {
-  .modal-card, .modal-form, .modal-drawer { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .modal-card, .modal-form, .modal-drill, .modal-wide, .modal-person, .modal-team, .modal-drawer { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
   .modal-head { padding: 14px 10px 12px 16px; }
   .modal-body { padding: 16px; }
   .modal-foot { padding: 12px 16px; }

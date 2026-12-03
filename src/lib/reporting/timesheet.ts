@@ -28,21 +28,28 @@ export interface SheetDay extends DayFigures {
   day: number;
   weekday: string;
   weekend: boolean;
-  /** "missing" is a past scheduled date with no record; it says nothing about attendance. */
-  state: "recorded" | "missing" | "off" | "open" | "future";
+  /** "missing" is a past scheduled date with no record; it says nothing about attendance. "leave" is a scheduled day of recorded leave. */
+  state: "recorded" | "missing" | "off" | "open" | "future" | "leave";
+  /** After today: nothing on it can be opened yet. */
+  upcoming: boolean;
 }
 
-export function buildTimesheet(records: TimedRecord[], month: string, schedule: Schedule, today: string) {
+/** Each of the given dates for one person: what was recorded, what was expected and what the day amounts to. */
+export function sheetDays(records: TimedRecord[], dates: string[], schedule: Schedule, today: string, leave?: Set<string>): SheetDay[] {
   const byDate = new Map<string, number>();
   for (const record of records) byDate.set(record.workDate, (byDate.get(record.workDate) ?? 0) + record.durationMinutes);
-  const days: SheetDay[] = monthDates(month).map((date) => {
+  return dates.map((date) => {
     const actual = byDate.get(date) ?? 0;
-    const figures = dayFigures(actual, date, schedule);
-    const state = actual ? "recorded" : date > today ? "future" : !figures.expected ? "off" : date === today ? "open" : "missing";
+    const figures = dayFigures(actual, date, schedule, Boolean(leave?.has(date)));
+    const state = actual ? "recorded" : figures.leave ? "leave" : date > today ? "future" : !figures.expected ? "off" : date === today ? "open" : "missing";
     // Today is not over, and later dates have not happened: neither has a gap yet.
     const unreported = date >= today ? 0 : figures.unreported;
-    return { ...figures, unreported, date, day: Number(date.slice(8)), weekday: WEEKDAYS[weekdayOf(date)], weekend: [0, 6].includes(weekdayOf(date)), state };
+    return { ...figures, unreported, date, day: Number(date.slice(8)), weekday: WEEKDAYS[weekdayOf(date)], weekend: [0, 6].includes(weekdayOf(date)), state, upcoming: date > today };
   });
+}
+
+export function buildTimesheet(records: TimedRecord[], month: string, schedule: Schedule, today: string, leave?: Set<string>) {
+  const days = sheetDays(records, monthDates(month), schedule, today, leave);
   const total = (key: keyof DayFigures) => days.reduce((sum, day) => sum + day[key], 0);
   return {
     month,
@@ -52,6 +59,9 @@ export function buildTimesheet(records: TimedRecord[], month: string, schedule: 
       regular: total("regular"),
       overtime: total("overtime"),
       unreported: total("unreported"),
+      /** All leave in the month, including days still to come. */
+      leave: total("leave"),
+      daysOnLeave: days.filter((day) => day.leave).length,
       expectedToDate: days.reduce((sum, day) => sum + (day.date < today ? day.expected : 0), 0),
       daysRecorded: days.filter((day) => day.actual).length,
       daysMissing: days.filter((day) => day.state === "missing").length,

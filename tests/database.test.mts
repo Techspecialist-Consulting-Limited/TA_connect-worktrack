@@ -43,9 +43,10 @@ const available = await running();
 describe("work records in the database", { skip: available ? false : "the local database is not running" }, () => {
   let mutations: typeof import("../src/lib/data/mutations.ts");
   let records: typeof import("../src/lib/data/records.ts");
+  let leave: typeof import("../src/lib/data/leave.ts");
   let database: typeof import("../src/lib/db/index.ts");
   let programmeId = "";
-  const person = (id: string, name: string): Viewer => ({ id, email: `${name}@test.local`, role: "staff", fullName: name, staffCode: name, jobTitle: "Officer", department: null, avatarUrl: null });
+  const person = (id: string, name: string): Viewer => ({ id, email: `${name}@test.local`, role: "staff", fullName: name, staffCode: name, jobTitle: "Officer", department: null, departmentId: null, avatarUrl: null });
   const ada = person("11111111-1111-4111-8111-111111111111", "ada");
   const ben = person("22222222-2222-4222-8222-222222222222", "ben");
 
@@ -63,6 +64,7 @@ describe("work records in the database", { skip: available ? false : "the local 
     database = await import("../src/lib/db/index.ts");
     mutations = await import("../src/lib/data/mutations.ts");
     records = await import("../src/lib/data/records.ts");
+    leave = await import("../src/lib/data/leave.ts");
     const { db, schema } = database;
     await db.insert(schema.users).values([ada, ben].map((v) => ({ id: v.id, email: v.email, role: v.role, fullName: v.fullName, staffCode: v.staffCode, jobTitle: v.jobTitle, passwordHash: "unused" })));
     [{ id: programmeId }] = await db.insert(schema.programmes).values({ code: "P", name: "Programme", shortName: "Programme" }).returning();
@@ -151,5 +153,51 @@ describe("work records in the database", { skip: available ? false : "the local 
     const actions = (await db.select().from(schema.auditEvents).where(eq(schema.auditEvents.entityId, id))).map((e) => e.action).sort();
     assert.deepEqual(actions, ["work_log.created", "work_log.deleted"]);
     assert.equal(await dayTotal(ada.id, "2026-11-12"), 0);
+  });
+  test("leave is recorded for one day or several, and overlapping leave is refused", async () => {
+    const one = await leave.saveLeave(ben, { startDate: "2026-12-07", endDate: "2026-12-07" });
+    assert.ok(one.ok);
+    const week = await leave.saveLeave(ben, { startDate: "2026-12-14", endDate: "2026-12-18" });
+    assert.ok(week.ok);
+    const clash = await leave.saveLeave(ben, { startDate: "2026-12-18", endDate: "2026-12-21" });
+    assert.equal(clash.ok, false);
+    assert.equal((await leave.saveLeave(ben, { startDate: "2026-12-10", endDate: "2026-12-09" })).ok, false);
+    assert.equal((await leave.saveLeave(ben, { startDate: "2026-12-12", endDate: "2026-12-13" })).ok, false); // a weekend only
+    const periods = await leave.getLeavePeriods([ben.id]);
+    assert.deepEqual(periods.map((p) => [p.startDate, p.endDate]), [["2026-12-07", "2026-12-07"], ["2026-12-14", "2026-12-18"]]);
+  });
+
+  test("leave over reported work is refused and the work is left untouched", async () => {
+    await saved(ada, entry({ workDate: "2026-11-24", durationMinutes: 60 }));
+    const result = await leave.saveLeave(ada, { startDate: "2026-11-23", endDate: "2026-11-25" });
+    assert.equal(result.ok, false);
+    assert.match(result.ok ? "" : result.message, /Work is already reported/);
+    assert.equal(await dayTotal(ada.id, "2026-11-24"), 60);
+  });
+
+  test("work cannot be reported on a day of leave", async () => {
+    assert.ok((await leave.saveLeave(ada, { startDate: "2026-11-26", endDate: "2026-11-27" })).ok);
+    const refused = await mutations.saveWorkLog(ada, entry({ workDate: "2026-11-27" }));
+    assert.equal(refused.ok, false);
+    assert.match(refused.ok ? "" : refused.message, /covered by recorded leave/);
+  });
+
+  test("only the owner edits or cancels leave; cancelled leave is kept for the audit trail", async () => {
+    const result = await leave.saveLeave(ada, { startDate: "2026-12-28", endDate: "2026-12-29" });
+    assert.ok(result.ok);
+    const id = result.ok ? result.id : "";
+    assert.equal((await leave.saveLeave(ben, { id, version: 1, startDate: "2026-12-28", endDate: "2026-12-31" })).ok, false);
+    assert.equal((await leave.cancelLeave(ben, id, 1)).ok, false);
+    assert.equal((await leave.saveLeave({ ...ada, role: "executive" }, { startDate: "2027-01-04", endDate: "2027-01-04" })).ok, false);
+    assert.ok((await leave.saveLeave(ada, { id, version: 1, startDate: "2026-12-28", endDate: "2027-01-05" })).ok);
+    assert.equal((await leave.saveLeave(ada, { id, version: 1, startDate: "2026-12-28", endDate: "2026-12-30" })).ok, false); // out of date
+    assert.ok((await leave.cancelLeave(ada, id, 2)).ok);
+    assert.equal((await leave.getLeavePeriods([ada.id])).some((p) => p.id === id), false);
+    const { db, schema } = database;
+    assert.equal((await db.select().from(schema.leavePeriods).where(eq(schema.leavePeriods.id, id))).length, 1);
+    const actions = (await db.select().from(schema.auditEvents).where(eq(schema.auditEvents.entityId, id))).map((e) => e.action).sort();
+    assert.deepEqual(actions, ["leave.cancelled", "leave.created", "leave.updated"]);
+    // Once cancelled, the dates are free again.
+    assert.ok((await leave.saveLeave(ada, { startDate: "2026-12-28", endDate: "2026-12-28" })).ok);
   });
 });

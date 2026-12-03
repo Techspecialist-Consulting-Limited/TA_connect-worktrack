@@ -14,10 +14,13 @@
 .sheet-grid thead small { color: var(--muted); font-size: 11px; font-weight: 400; }
 .sheet-cell { display: grid; place-items: center; width: 100%; min-height: 36px; padding: 0; border: 0; border-radius: 4px; background: none; font: inherit; font-weight: inherit; cursor: pointer; }
 .sheet-cell:hover { background: var(--accent-tint); box-shadow: inset 0 0 0 1px var(--accent); }
-.sheet-grid .sheet-label { position: sticky; left: 0; z-index: 1; min-width: 124px; padding: 6px 12px; background: var(--surface); text-align: left; white-space: nowrap; font-weight: 600; }
+.sheet-grid .sheet-label { position: sticky; left: 0; z-index: 1; min-width: 146px; padding: 6px 12px; background: var(--surface); text-align: left; white-space: nowrap; font-weight: 600; }
 .sheet-grid .sheet-total { min-width: 68px; border-right: 0; font-weight: 700; background: var(--accent-tint); }
 .sheet-grid .is-weekend, .key.is-weekend { background: #e9eaef; }
 .sheet-grid .is-missing, .key.is-missing { background: #fbf0da; }
+.sheet-grid td.is-leave, .key.is-leave { background: var(--leave-tint); }
+.sheet-leave { color: var(--leave); font-weight: 700; }
+.key.is-leave { display: inline-grid; place-items: center; color: var(--leave); font-size: 10px; font-style: normal; font-weight: 700; line-height: 1; }
 .sheet-grid .is-future, .key.is-future { background: repeating-linear-gradient(135deg, #fff 0 4px, #f0f1f4 4px 8px); }
 .sheet-grid .is-sum > * { font-weight: 700; }
 .sheet-key { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--secondary); font-size: 12.5px; }
@@ -32,7 +35,7 @@
   .sheet-grid { table-layout: fixed; }
   .sheet-grid th, .sheet-grid td { min-width: 0; padding-inline: 0; }
   .sheet-grid .sheet-label { min-width: 0; padding-inline: 10px 4px; }
-  .sheet-grid thead .sheet-label { width: 124px; }
+  .sheet-grid thead .sheet-label { width: 146px; }
   .sheet-grid .sheet-total { min-width: 0; }
   .sheet-grid thead .sheet-total { width: 64px; white-space: normal; line-height: 1.25; }
 }
@@ -59,7 +62,7 @@
   .sheet-details { background: none; padding: 0; }
   .sheet-scroll { overflow: visible; }
   .sheet-grid { table-layout: fixed; font-size: 8.5px; }
-  .sheet-grid thead .sheet-label { width: 24mm; }
+  .sheet-grid thead .sheet-label { width: 28mm; }
   .sheet-grid thead .sheet-total { width: 14mm; }
   .sheet-grid th, .sheet-grid td { min-width: 0; height: 24px; padding: 1px; }
   .sheet-grid thead small { font-size: 7.5px; }

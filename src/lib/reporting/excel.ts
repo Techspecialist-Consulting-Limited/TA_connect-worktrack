@@ -7,6 +7,7 @@ export const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsh
 
 const HEAD: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF0EFFB" } };
 const OFF: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEDEDF0" } };
+const LEAVE: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFBECEB" } };
 const MISSING: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDF1E3" } };
 const LINE: Partial<ExcelJS.Border> = { style: "thin", color: { argb: "FFB9B9C2" } };
 const BOX: Partial<ExcelJS.Borders> = { top: LINE, left: LINE, bottom: LINE, right: LINE };
@@ -41,10 +42,10 @@ export function timesheetWorkbook(sheetData: Timesheet, person: { fullName: stri
   detail(3, "Employee Name:", person.fullName);
   detail(4, "Staff Position:", person.jobTitle);
   detail(5, "Staff ID:", person.staffCode);
-  detail(6, "Pay Month:", monthName(sheetData.month));
+  detail(6, "Reporting Month:", monthName(sheetData.month));
 
-  const ROW = { day: 8, weekday: 9, regular: 10, overtime: 11, total: 12 };
-  const labels = { [ROW.day]: "WORKDAY", [ROW.weekday]: "", [ROW.regular]: "Regular hours", [ROW.overtime]: "Overtime", [ROW.total]: "TOTAL HOURS" };
+  const ROW = { day: 8, weekday: 9, regular: 10, overtime: 11, total: 12, leave: 13 };
+  const labels = { [ROW.day]: "Date", [ROW.weekday]: "", [ROW.regular]: "Regular Hours", [ROW.overtime]: "Overtime Hours", [ROW.total]: "Total Hours Worked", [ROW.leave]: "Leave" };
   for (const [row, label] of Object.entries(labels)) {
     const cell = sheet.getCell(Number(row), 1);
     cell.value = label;
@@ -61,7 +62,9 @@ export function timesheetWorkbook(sheetData: Timesheet, person: { fullName: stri
     sheet.getCell(ROW.regular, column).value = recorded ? asHours(day.regular) : null;
     sheet.getCell(ROW.overtime, column).value = recorded && day.overtime ? asHours(day.overtime) : null;
     sheet.getCell(ROW.total, column).value = { formula: `SUM(${col}${ROW.regular}:${col}${ROW.overtime})`, result: asHours(day.actual) };
-    for (let row = ROW.day; row <= ROW.total; row += 1) {
+    // Leave is marked, never counted as hours worked.
+    sheet.getCell(ROW.leave, column).value = day.leave ? "L" : null;
+    for (let row = ROW.day; row <= ROW.leave; row += 1) {
       const cell = sheet.getCell(row, column);
       cell.border = BOX;
       cell.alignment = { horizontal: "center" };
@@ -70,13 +73,16 @@ export function timesheetWorkbook(sheetData: Timesheet, person: { fullName: stri
         cell.font = { bold: true };
         cell.fill = day.weekend ? OFF : HEAD;
       } else if (day.weekend) cell.fill = OFF;
-      else if (day.state === "missing") cell.fill = MISSING;
+      else if (day.leave) {
+        cell.fill = LEAVE;
+        if (row === ROW.leave) cell.font = { bold: true, color: { argb: "FF8F2A2A" } };
+      } else if (day.state === "missing") cell.fill = MISSING;
     }
   });
 
   const lastDay = letter(totalColumn - 1);
   sheet.mergeCells(ROW.day, totalColumn, ROW.weekday, totalColumn);
-  sheet.getCell(ROW.day, totalColumn).value = "Total Hours";
+  sheet.getCell(ROW.day, totalColumn).value = "Monthly Total";
   sheet.getCell(ROW.day, totalColumn).font = { bold: true };
   sheet.getCell(ROW.day, totalColumn).fill = HEAD;
   sheet.getCell(ROW.day, totalColumn).alignment = { horizontal: "center", vertical: "middle" };
@@ -90,13 +96,20 @@ export function timesheetWorkbook(sheetData: Timesheet, person: { fullName: stri
     cell.border = BOX;
     cell.alignment = { horizontal: "center" };
   }
+  // The leave total is the scheduled hours its days cover, written as a value: the row holds marks, not numbers.
+  const leaveTotal = sheet.getCell(ROW.leave, totalColumn);
+  leaveTotal.value = asHours(sheetData.totals.leave);
+  leaveTotal.numFmt = "0.00";
+  leaveTotal.font = { bold: true, color: { argb: "FF8F2A2A" } };
+  leaveTotal.border = BOX;
+  leaveTotal.alignment = { horizontal: "center" };
 
   const note = (row: number, text: string) => {
     sheet.mergeCells(row, 1, row, totalColumn);
     sheet.getCell(row, 1).value = text;
     sheet.getCell(row, 1).font = { italic: true, size: 9, color: { argb: "FF55555E" } };
   };
-  note(14, "Shaded grey: weekend. Shaded amber: a scheduled day with no work record. A blank day is a reporting gap, not proof of absence.");
+  note(15, "Grey: Weekend. Amber: No Work Report (a scheduled day without a work report; this reflects reporting only, not attendance). L: On Leave (the Leave total is the scheduled hours covered, not hours worked).");
 
   const sign = (row: number, label: string, column: number, width: number) => {
     sheet.mergeCells(row, column, row, column + width - 1);
@@ -108,7 +121,7 @@ export function timesheetWorkbook(sheetData: Timesheet, person: { fullName: stri
   sign(18, "Date", 11, 6);
   sheet.getCell(20, 1).value = "Supervisor Approval";
   sheet.getCell(20, 1).font = { bold: true };
-  sign(23, "Supervisor's Name", 1, 8);
+  sign(23, "Supervisor Name", 1, 8);
   sign(23, "Supervisor Signature", 11, 8);
   sign(23, "Date", 21, 6);
   return book;

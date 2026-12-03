@@ -3,7 +3,7 @@
  * stored. Each problem is reported with its line, and one problem stops the whole import.
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDateKey } from "../../src/lib/dates.ts";
 import { readTable } from "./csv.ts";
@@ -44,9 +44,10 @@ export function readDemoData(folder: string) {
   const problems: string[] = [];
   const programmeIds = new Map<string, string>(PROGRAMMES.map((p) => [p.name, stableId(`programme:${p.code}`)]));
   const emails = new Set<string>();
-  const people = new Map<string, { id: string; role: "staff" | "executive" }>();
+  const people = new Map<string, { id: string; role: "staff" | "executive" | "supervisor" }>();
 
-  const users = staffRows.map((row, index) => {
+  type Person = { id: string; email: string; role: "staff" | "executive" | "supervisor"; fullName: string; staffCode: string; jobTitle: string; department: string | null; programmeIds: string[] };
+  const users: Person[] = staffRows.map((row, index) => {
     const at = `staff.csv line ${index + 2}`;
     const role: "staff" | "executive" | null = row.role === "Staff" ? "staff" : row.role === "Executive" ? "executive" : null;
     const email = row.email.toLowerCase();
@@ -71,6 +72,24 @@ export function readDemoData(folder: string) {
       programmeIds: assigned.map((name) => programmeIds.get(name)!).filter(Boolean),
     };
   });
+
+  // Supervisors are view-only accounts for one department each. They are not staff and report no work.
+  const departmentNames = new Set(users.flatMap((u) => (u.department ? [u.department] : [])));
+  const supervisors = existsSync(join(folder, "supervisors.csv"))
+    ? readTable(text("supervisors.csv"), ["staff_id", "full_name", "email", "job_title", "department"], "supervisors.csv").map((row, index) => {
+        const at = `supervisors.csv line ${index + 2}`;
+        const email = row.email.toLowerCase();
+        if (!row.staff_id || people.has(row.staff_id)) problems.push(`${at}: staff_id is empty or repeated.`);
+        if (!email.endsWith(DOMAIN) || emails.has(email)) problems.push(`${at}: email must be unique and end ${DOMAIN}.`);
+        if (!departmentNames.has(row.department)) problems.push(`${at}: unknown department "${row.department}".`);
+        if (!row.full_name || !row.job_title) problems.push(`${at}: name and job title are required.`);
+        const id = stableId(`person:${row.staff_id}`);
+        emails.add(email);
+        people.set(row.staff_id, { id, role: "supervisor" });
+        return { id, email, role: "supervisor" as const, fullName: row.full_name, staffCode: row.staff_id, jobTitle: row.job_title, department: row.department, programmeIds: [] as string[] };
+      })
+    : [];
+  users.push(...supervisors);
 
   const departments = [...new Set(users.flatMap((u) => (u.department ? [u.department] : [])))].map((name) => ({ id: stableId(`department:${name}`), name }));
   const dayTotals = new Map<string, number>();

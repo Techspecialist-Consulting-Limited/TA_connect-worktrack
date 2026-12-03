@@ -5,6 +5,7 @@
  */
 import { dayFigures, expectedMinutes, minutesByPersonDate } from "../calc.ts";
 import { addDays, weekdayOf } from "../dates.ts";
+import { onLeave, type LeaveDays } from "../leave.ts";
 import type { Schedule } from "../schedule.ts";
 import { LOCATION_LABELS, LOCATIONS, type Activity, type Programme } from "../work-log.ts";
 import { datesIn, mondayOf, type Range } from "./period.ts";
@@ -14,6 +15,8 @@ export interface AnalyticsPerson {
   id: string;
   fullName: string;
   department: string | null;
+  /** The person's team, for team figures. */
+  departmentId?: string | null;
 }
 
 export interface Input {
@@ -25,6 +28,8 @@ export interface Input {
   schedule: Schedule;
   today: string;
   programmeId?: string;
+  /** Recorded leave of the people in view. A day of leave expects no report. */
+  leave?: LeaveDays;
 }
 
 const inRange = (record: { workDate: string }, range: Range) => record.workDate >= range.from && record.workDate <= range.to;
@@ -47,6 +52,9 @@ export interface PersonFigures {
   expected: number;
   coveredMinutes: number;
   unreported: number;
+  /** Scheduled minutes on leave, completed days only. */
+  leave: number;
+  leaveDays: number;
   scheduledDays: number;
   reportedScheduledDays: number;
   missingDates: string[];
@@ -69,7 +77,7 @@ export function personFigures(input: Input, range: Range): PersonFigures[] {
     const result: PersonFigures = {
       person,
       minutes: sum(mine, (r) => r.durationMinutes),
-      regular: 0, overtime: 0, expected: 0, coveredMinutes: 0, unreported: 0, scheduledDays: 0, reportedScheduledDays: 0, missingDates: [],
+      regular: 0, overtime: 0, expected: 0, coveredMinutes: 0, unreported: 0, leave: 0, leaveDays: 0, scheduledDays: 0, reportedScheduledDays: 0, missingDates: [],
       daysWithRecords: new Set(mine.map((r) => r.workDate)).size,
       activities: mine.length,
       completed: mine.filter((r) => r.status === "completed").length,
@@ -79,9 +87,14 @@ export function personFigures(input: Input, range: Range): PersonFigures[] {
       programmes: [...new Set(mine.map((r) => r.programme))].sort(),
     };
     for (const date of dates) {
-      const day = dayFigures(days.get(date) ?? 0, date, input.schedule);
+      const day = dayFigures(days.get(date) ?? 0, date, input.schedule, onLeave(input.leave, person.id, date));
       result.regular += day.regular;
       result.overtime += day.overtime;
+      // Leave still to come is not counted as taken.
+      if (date < input.today && day.leave) {
+        result.leave += day.leave;
+        result.leaveDays += 1;
+      }
       if (date < input.today && day.expected) {
         result.expected += day.expected;
         result.coveredMinutes += day.regular;
@@ -120,6 +133,8 @@ export function organisationFigures(input: Input, range: Range) {
     overtimeShare: timed ? ratio(overtime, minutes) : null,
     expected: timed ? expected : null,
     unreported: timed ? sum(people, (p) => p.unreported) : null,
+    leave: timed ? sum(people, (p) => p.leave) : null,
+    leaveDays: timed ? sum(people, (p) => p.leaveDays) : null,
     scheduledDays: timed ? scheduledDays : null,
     missingReports: timed ? sum(people, (p) => p.missingDates.length) : null,
     dayCoverage: timed ? ratio(sum(people, (p) => p.reportedScheduledDays), scheduledDays) : null,
@@ -141,6 +156,8 @@ export interface Bucket {
   minutes: number;
   regular: number;
   overtime: number;
+  /** Scheduled hours of the people in view, less leave: the capacity the hours are set against. */
+  expected: number;
   activities: number;
 }
 
@@ -152,12 +169,13 @@ export function trend(input: Input, range: Range, grain: Grain): Bucket[] {
   for (const date of datesIn(range)) {
     const key = grain === "day" ? date : grain === "week" ? mondayOf(date) : date.slice(0, 7);
     let bucket = buckets.get(key);
-    if (!bucket) buckets.set(key, (bucket = { key, from: date, to: date, minutes: 0, regular: 0, overtime: 0, activities: 0 }));
+    if (!bucket) buckets.set(key, (bucket = { key, from: date, to: date, minutes: 0, regular: 0, overtime: 0, expected: 0, activities: 0 }));
     bucket.to = date;
     for (const id of ids) {
-      const day = dayFigures(everything.get(id)?.get(date) ?? 0, date, input.schedule);
+      const day = dayFigures(everything.get(id)?.get(date) ?? 0, date, input.schedule, onLeave(input.leave, id, date));
       bucket.regular += day.regular;
       bucket.overtime += day.overtime;
+      bucket.expected += day.expected;
     }
   }
   for (const record of view) {
@@ -306,6 +324,9 @@ export function forecast(input: Input, month = input.today.slice(0, 7)) {
 
   const onCompleted = mine.filter((r) => completed.includes(r.workDate));
   const dailyRate = sum(onCompleted, (r) => r.durationMinutes) / completed.length;
+  // Capacity still to come: each person's remaining working days, less any recorded future leave.
+  const staffCount = Math.max(input.people.length, 1);
+  const available = sum(input.people, (p) => remaining.filter((d) => !onLeave(input.leave, p.id, d)).length) / staffCount;
   const everything = minutesByPersonDate(input.records.filter((r) => ids.has(r.userId)));
   const overtimeOn = (days: string[]) => sum(input.people, (p) => sum(days, (d) => dayFigures(everything.get(p.id)?.get(d) ?? 0, d, input.schedule).overtime));
   const overtimeActual = overtimeOn(dates.filter((d) => d <= input.today));
@@ -316,9 +337,9 @@ export function forecast(input: Input, month = input.today.slice(0, 7)) {
     actual,
     coverage,
     dailyRate,
-    projected: actual + dailyRate * remaining.length,
+    projected: actual + dailyRate * available,
     overtimeActual: input.programmeId ? null : overtimeActual,
-    overtimeProjected: input.programmeId ? null : overtimeActual + overtimeRate * remaining.length,
+    overtimeProjected: input.programmeId ? null : overtimeActual + overtimeRate * available,
   };
 }
 
@@ -338,7 +359,7 @@ export function forecastSeries(input: Input, month = input.today.slice(0, 7)) {
       running += sum(mine.filter((r) => r.workDate === date), (r) => r.durationMinutes);
       return { date, observed: running, projected: date === input.today ? running : null };
     }
-    if (expectedMinutes(date, input.schedule) > 0) ahead += 1;
+    if (expectedMinutes(date, input.schedule) > 0) ahead += sum(input.people, (p) => (onLeave(input.leave, p.id, date) ? 0 : 1)) / Math.max(input.people.length, 1);
     return { date, observed: null, projected: result.actual + result.dailyRate * ahead };
   });
 }

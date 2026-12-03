@@ -16,8 +16,8 @@ import { PROGRAMMES, readDemoData, stableId } from "./demo/data.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const loginsFile = process.env.TACONNECT_LOGINS ?? join(root, "demo-logins.txt");
-/** The two accounts used in the presentation. */
-const FEATURED = ["TAC-D001", "TAC-E001"];
+/** The three accounts used in the presentation: a staff member, an executive and a supervisor. */
+const FEATURED = ["TAC-D001", "TAC-E001", "TAC-S001"];
 
 const WORDS = ["amber", "baobab", "cedar", "delta", "ember", "falcon", "granite", "harbour", "indigo", "juniper", "kestrel", "lagoon", "meadow", "nectar", "orchid", "pepper", "quartz", "river", "savanna", "timber", "umber", "valley", "willow", "yarrow"];
 const newPassword = () => `${WORDS[randomInt(WORDS.length)]}-${WORDS[randomInt(WORDS.length)]}-${randomInt(1000, 10000)}`;
@@ -94,7 +94,7 @@ try {
         "",
         ...featured.map((user) => `${user.staffCode}  ${user.email}  ${secret[user.staffCode]}`),
         "",
-        "Every other staff account uses the password below (an example address is shown).",
+        "Every other staff and supervisor account uses the password below (an example address is shown).",
         `OTHER-STAFF  ${sample.email}  ${secret["OTHER-STAFF"]}`,
         "",
       ].join("\n"),

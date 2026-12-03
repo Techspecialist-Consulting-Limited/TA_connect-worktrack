@@ -9,6 +9,7 @@
     "demo": "node scripts/local.mjs demo",
     "stop": "node scripts/local.mjs stop",
     "demo:reset": "node scripts/local.mjs reset",
+    "supervisors": "node --import tsx scripts/add-supervisors.mts",
     "neon:setup": "node scripts/neon.mjs setup",
     "neon:start": "node scripts/neon.mjs start",
     "build": "next build",

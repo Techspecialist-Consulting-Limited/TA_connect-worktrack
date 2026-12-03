@@ -1,0 +1,14 @@
+.daybar { display: grid; gap: 10px; min-width: 0; }
+.daybar-track { position: relative; display: flex; gap: 2px; height: 14px; border-radius: 7px; background: var(--subtle); }
+.daybar-track > i, .daybar-track > a { min-width: 4px; border-radius: 4px; }
+.daybar-track > i:first-child, .daybar-track > a:first-child { border-radius: 7px 4px 4px 7px; }
+.daybar-track > a:hover { filter: brightness(0.92); }
+.daybar-track > a[aria-current="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
+.daybar-legend a { text-decoration: none; }
+.daybar-legend a:hover, .daybar-legend a[aria-current="true"] { color: var(--text); text-decoration: underline; }
+.daybar-rest { min-width: 0; }
+.daybar-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); }
+.daybar-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--secondary); font-size: 12.5px; }
+.daybar-legend li { display: flex; align-items: center; gap: 6px; }
+.daybar-legend i { width: 9px; height: 9px; border-radius: 3px; }
+.daybar-legend .num { color: var(--muted); }

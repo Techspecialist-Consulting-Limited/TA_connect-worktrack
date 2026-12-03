@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { currentViewer } from "@/lib/auth/session";
+import { cancelLeave, saveLeave, type LeaveResult } from "@/lib/data/leave";
 import { deleteWorkLog, saveWorkLog, type Result } from "@/lib/data/mutations";
 import type { WorkLogInput } from "@/lib/work-log";
 
@@ -35,6 +36,27 @@ export async function deleteWorkLogAction(id: string, version: number): Promise<
   const viewer = await currentViewer();
   if (!viewer) return signedOut;
   const result = await deleteWorkLog(viewer, text(id), Number(version));
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function saveLeaveAction(input: { id?: string; version?: number; startDate: string; endDate: string }): Promise<LeaveResult> {
+  const viewer = await currentViewer();
+  if (!viewer) return { ok: false, message: "Your session has ended. Sign in again." };
+  const result = await saveLeave(viewer, {
+    id: input?.id ? text(input.id) : undefined,
+    version: Number(input?.version),
+    startDate: text(input?.startDate),
+    endDate: text(input?.endDate),
+  });
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export async function cancelLeaveAction(id: string, version: number): Promise<LeaveResult> {
+  const viewer = await currentViewer();
+  if (!viewer) return { ok: false, message: "Your session has ended. Sign in again." };
+  const result = await cancelLeave(viewer, text(id), Number(version));
   if (result.ok) revalidatePath("/", "layout");
   return result;
 }

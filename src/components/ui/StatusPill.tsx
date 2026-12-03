@@ -1,7 +1,7 @@
-import { CircleCheck, CircleDashed, CircleMinus, Clock, OctagonAlert, TimerReset } from "lucide-react";
+import { CalendarOff, CircleCheck, CircleDashed, CircleMinus, Clock, OctagonAlert, TimerReset } from "lucide-react";
 import { STATUS_LABELS, type Status } from "@/lib/work-log";
 
-export type Tone = "done" | "progress" | "blocked" | "warn" | "neutral";
+export type Tone = "done" | "progress" | "blocked" | "warn" | "neutral" | "leave";
 
 /** A status in a pale tint, always with an icon and words so colour is never the only sign. */
 export function Pill({ tone, icon, children }: { tone: Tone; icon?: React.ReactNode; children: React.ReactNode }) {
@@ -29,6 +29,7 @@ const REPORTING = {
   partial: { tone: "warn", Icon: Clock },
   missing: { tone: "neutral", Icon: CircleMinus },
   off: { tone: "neutral", Icon: CircleMinus },
+  leave: { tone: "leave", Icon: CalendarOff },
 } as const;
 
 /** Whether a person's day is recorded. The words come from the caller: they depend on the date. */

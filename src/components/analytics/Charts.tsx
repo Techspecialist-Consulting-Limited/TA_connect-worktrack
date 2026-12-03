@@ -19,6 +19,8 @@ export interface Column {
   title: string;
   /** One value for each series, or null where there is nothing to measure. */
   values: number[] | null;
+  /** Where the standard falls for this column, in the same units as the values: drawn as a tick. */
+  standard?: number;
   /** Said instead of figures where there is no value. */
   empty?: string;
   href?: string;
@@ -52,7 +54,7 @@ export function ColumnChart({ columns, series, format, max, label, axis = format
   unit?: number;
 }) {
   const total = (values: number[] | null) => values?.reduce((sum, v) => sum + v, 0) ?? 0;
-  const top = max ?? niceCeiling(Math.max(...columns.map((c) => total(c.values)), 0) / unit) * unit;
+  const top = max ?? niceCeiling(Math.max(...columns.map((c) => Math.max(total(c.values), c.standard ?? 0)), 0) / unit) * unit;
   const every = Math.max(1, Math.ceil(columns.length / 12));
   const describe = (column: Column) =>
     column.values === null
@@ -61,6 +63,7 @@ export function ColumnChart({ columns, series, format, max, label, axis = format
         ? series.map((s, i) => `${s.name} ${format(column.values![i])}`).join(", ")
         : format(column.values[0]);
   const missing = columns.some((c) => c.values === null);
+  const hasStandard = columns.some((c) => c.standard);
   return (
     <figure className="chart" aria-label={label}>
       <div className="chart-plot">
@@ -75,6 +78,7 @@ export function ColumnChart({ columns, series, format, max, label, axis = format
               const side = index < columns.length * 0.2 ? "start" : index > columns.length * 0.8 ? "end" : "middle";
               const bar = (
                 <>
+                  {column.standard ? <i className="column-standard" style={{ bottom: `${Math.min((column.standard / top) * 100, 100)}%` }} aria-hidden="true" /> : null}
                   <span className="column">
                     {column.values === null ? (
                       <i className="column-none" />
@@ -105,16 +109,17 @@ export function ColumnChart({ columns, series, format, max, label, axis = format
         </div>
       </div>
       <figcaption>
-        {series.length > 1 || missing ? (
+        {series.length > 1 || missing || hasStandard ? (
           <Legend series={series.length > 1 ? series : undefined}>
-            {missing ? <li><i className="key-none" aria-hidden="true" />No value (not the same as zero)</li> : null}
+            {hasStandard ? <li><i className="key-standard" aria-hidden="true" />Scheduled Hours</li> : null}
+            {missing ? <li><i className="key-none" aria-hidden="true" />No Work Report</li> : null}
           </Legend>
         ) : null}
         <details className="chart-table">
-          <summary>View as a table</summary>
+          <summary>View as Table</summary>
           <div className="table-wrap">
             <table className="data data-compact">
-              <thead><tr><th scope="col">Dates</th>{series.map((s) => <th key={s.name} scope="col" className="right">{s.name}</th>)}</tr></thead>
+              <thead><tr><th scope="col">Date</th>{series.map((s) => <th key={s.name} scope="col" className="right">{s.name}</th>)}</tr></thead>
               <tbody>
                 {columns.map((column) => (
                   <tr key={column.key}>
@@ -145,7 +150,7 @@ export interface BarRow {
 }
 
 /** Horizontal bars with their names and figures beside them. */
-export function BarList({ rows, empty = "No records in this period", wide }: { rows: BarRow[]; empty?: string; /** Two columns where there is room. */ wide?: boolean }) {
+export function BarList({ rows, empty = "No hours reported in this period", wide }: { rows: BarRow[]; empty?: string; /** Two columns where there is room. */ wide?: boolean }) {
   if (!rows.length) return <p className="bars-empty">{empty}</p>;
   return (
     <ul className={wide ? "bars bars-wide" : "bars"}>
@@ -169,7 +174,7 @@ export function BarList({ rows, empty = "No records in this period", wide }: { r
 
 const STATUS_PARTS = [
   { key: "completed", label: "Completed", colour: "var(--done)" },
-  { key: "inProgress", label: "In progress", colour: "var(--progress)" },
+  { key: "inProgress", label: "Ongoing", colour: "var(--progress)" },
   { key: "blocked", label: "Blocked", colour: "var(--blocked)" },
 ] as const;
 
@@ -211,7 +216,7 @@ export function ProjectionChart({ days }: { days: { date: string; observed: numb
   const observed = [...days].reverse().find((d) => d.observed !== null);
   const end = days.at(-1)!;
   return (
-    <figure className="chart" aria-label={`Recorded hours to date ${hours(observed?.observed ?? 0)}; projected month end ${hours(Math.round(end.projected ?? 0))}.`}>
+    <figure className="chart" aria-label={`Hours Worked to date ${hours(observed?.observed ?? 0)}; projected month end ${hours(Math.round(end.projected ?? 0))}.`}>
       <div className="chart-plot">
         <div className="chart-axis num" aria-hidden="true">
           {[1, 0.75, 0.5, 0.25, 0].map((step) => <span key={step}>{hours(top * step)}</span>)}
@@ -229,7 +234,7 @@ export function ProjectionChart({ days }: { days: { date: string; observed: numb
       </div>
       <figcaption>
         <ul className="legend">
-          <li><i className="key-line" aria-hidden="true" />Recorded (running total)</li>
+          <li><i className="key-line" aria-hidden="true" />Hours Worked (Running Total)</li>
           <li><i className="key-line key-dashed" aria-hidden="true" />Projected</li>
         </ul>
       </figcaption>
