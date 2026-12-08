@@ -1,52 +1,49 @@
-import { ChevronRight } from "lucide-react";
-import Link from "next/link";
-import { hours } from "@/lib/format";
-import type { PersonFigures } from "@/lib/reporting/analytics";
-import { share } from "../analytics/parts";
-import { ClickRow } from "../ui/ClickRow";
-import type { LinkTo } from "./Report";
+"use client";
 
-/** Each team member's reported work. A row opens the person's timesheet. */
-export function StaffContributions({ people, link, programme }: { people: PersonFigures[]; link: LinkTo; programme: boolean }) {
-  if (!people.length) return <p className="panel-body muted">No staff in view.</p>;
+import { Search } from "lucide-react";
+import { useState } from "react";
+import { MemberTable, type MemberRow, type MemberSort } from "./MemberTable";
+
+const VALUE: Record<Exclude<MemberSort, "name">, (r: MemberRow) => number> = {
+  hours: (r) => r.figures.minutes,
+  status: (r) => (r.figures.scheduledDays ? r.figures.reportedScheduledDays / r.figures.scheduledDays : 2),
+  outstanding: (r) => r.figures.unreported,
+  overtime: (r) => r.figures.overtime,
+  completed: (r) => r.figures.completed,
+  ongoing: (r) => r.figures.inProgress,
+  blocked: (r) => r.figures.blocked,
+};
+
+/**
+ * Staff Contributions in full: in name order unless asked otherwise, so nothing reads as a
+ * ranking. Search, sort and the further columns work in place. A row opens the timesheet.
+ */
+export function StaffContributions({ rows, programme }: { rows: MemberRow[]; programme?: boolean }) {
+  const [search, setSearch] = useState("");
+  const [more, setMore] = useState(false);
+  const [sort, setSort] = useState<{ key: MemberSort; descending: boolean }>({ key: "name", descending: false });
+  const term = search.trim().toLowerCase();
+  const shown = rows
+    .filter((r) => !term || r.figures.person.fullName.toLowerCase().includes(term))
+    .sort((a, b) => {
+      const order = sort.key === "name" ? a.figures.person.fullName.localeCompare(b.figures.person.fullName) : VALUE[sort.key](a) - VALUE[sort.key](b);
+      return (sort.descending ? -order : order) || a.figures.person.fullName.localeCompare(b.figures.person.fullName);
+    });
+  const sorting = Object.fromEntries((["name", ...Object.keys(VALUE)] as MemberSort[]).map((key) => [key, {
+    direction: sort.key === key ? (sort.descending ? ("descending" as const) : ("ascending" as const)) : null,
+    onSelect: () => setSort((now) => ({ key, descending: now.key === key ? !now.descending : key !== "name" })),
+  }]));
   return (
-    <div className="table-wrap">
-      <table className="data data-compact contributions">
-        <thead>
-          <tr>
-            <th scope="col">Staff Member</th>
-            <th scope="col" className="right">Hours Worked</th>
-            <th scope="col" className="right">Work Entries</th>
-            <th scope="col" className="right">Programmes</th>
-            <th scope="col" className="right">Completed</th>
-            <th scope="col" className="right">Ongoing</th>
-            <th scope="col" className="right">Blocked</th>
-            <th scope="col" className="right">Reporting Coverage</th>
-            <th scope="col"><span className="sr-only">Open</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {people.map((p) => {
-            const href = link({ person: p.person.id });
-            return (
-              <ClickRow key={p.person.id} href={href}>
-                <th scope="row">
-                  <Link href={href} scroll={false} className="person-name">{p.person.fullName}</Link>
-                  {p.person.department ? <span className="person-role">{p.person.department}</span> : null}
-                </th>
-                <td className="right num">{hours(p.minutes)}</td>
-                <td className="right num">{p.activities}</td>
-                <td className="right num" title={p.programmes.join(", ")}>{p.programmes.length}</td>
-                <td className="right num">{p.completed}</td>
-                <td className="right num">{p.inProgress}</td>
-                <td className={p.blocked ? "right num is-blocked" : "right num"}>{p.blocked}</td>
-                <td className="right num">{programme ? "N/A" : p.scheduledDays ? `${share(p.reportedScheduledDays / p.scheduledDays)} (${p.reportedScheduledDays} of ${p.scheduledDays})` : "N/A"}</td>
-                <td className="right open-cell"><ChevronRight size={16} aria-hidden="true" /></td>
-              </ClickRow>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className="contributions">
+      <div className="contributions-bar">
+        <label className="contributions-search">
+          <Search size={16} aria-hidden="true" />
+          <span className="sr-only">Search Staff</span>
+          <input type="search" className="input" placeholder="Staff name" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <button type="button" className="btn btn-small" aria-pressed={more} onClick={() => setMore((v) => !v)}>{more ? "Fewer Columns" : "More Columns"}</button>
+      </div>
+      {shown.length ? <MemberTable rows={shown} showTeam more={more} programme={programme} sorting={sorting} /> : <p className="panel-body muted">No matching staff.</p>}
     </div>
   );
 }

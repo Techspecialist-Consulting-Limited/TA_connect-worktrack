@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { PROGRAMMES, readDemoData, stableId } from "../scripts/demo/data.ts";
 import { organisationFigures, personFigures, type Input } from "../src/lib/reporting/analytics.ts";
 import { earlierPeriod, elapsed, periodLabel, periodRange } from "../src/lib/reporting/period.ts";
-import { readSections, reportFigures, summaryLines, type ReportScope } from "../src/lib/reporting/report.ts";
+import { readSections, reportFigures, type ReportScope } from "../src/lib/reporting/report.ts";
 import { COMPARISONS, teamFigures, type Team } from "../src/lib/reporting/teams.ts";
 import { leaveDays } from "../src/lib/leave.ts";
 import { DEFAULT_SCHEDULE } from "../src/lib/schedule.ts";
@@ -97,11 +97,12 @@ test("the report reads the same figures as the organisation, and compares teams"
   assert.equal(sum(figures.hours, (b) => b.minutes), figures.now.minutes);
   // Average hours per member treats teams of different sizes fairly.
   for (const t of figures.teams) assert.equal(COMPARISONS.average.value(t), t.figures.minutes / t.members);
-  assert.ok(summaryLines(figures).some((l) => l.label === "Reporting Coverage"));
+  assert.equal(figures.reporting!.received, figures.now.scheduledDays! - figures.now.missingReports!);
   // A team report compares nothing; a supervisor's report never offers Team Comparison.
   assert.equal(reportFigures({ ...scope, teamId: teams[0].id, input: { ...input, people: people.filter((p) => p.departmentId === teams[0].id) } }).teams.length, 0);
   assert.deepEqual(readSections("teams,staff,unknown", false), ["staff"]);
   assert.ok(!readSections("", true).includes("records"));
+  assert.equal(sum(figures.teams, (t) => t.reporting!.received), figures.reporting!.received);
 });
 
 test("a forecast is withheld until there is enough to go on", () => {

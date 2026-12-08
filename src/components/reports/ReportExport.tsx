@@ -1,12 +1,17 @@
 "use client";
 
-import { FileSpreadsheet, FileText, FileDown } from "lucide-react";
+import { FileDown, FileSpreadsheet, FileText } from "lucide-react";
 import { useState } from "react";
-import { DEFAULT_SECTIONS, SECTIONS, SECTION_KEYS, type Section } from "@/lib/reporting/report";
+import { REPORT_TYPES, SECTIONS, SECTION_KEYS, typeSections, type ReportType, type Section } from "@/lib/reporting/report";
 import { Modal } from "../ui/Modal";
 
+const ABOUT: Record<ReportType, string> = {
+  summary: "The figures, comparisons and issues for a meeting",
+  detailed: "Every breakdown, down to the activities",
+};
+
 /**
- * Generate Report: the scope and filters on screen, the sections wanted and the format. The file
+ * Generate Report: the scope and filters on screen, the kind of report and the format. The file
  * is made on the server from the same figures, and only within what the viewer may see.
  */
 export function ReportExport({ params, period, scope, staff, programme, teams, label = "Generate Report", primary }: {
@@ -22,9 +27,12 @@ export function ReportExport({ params, period, scope, staff, programme, teams, l
   primary?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const offered = SECTION_KEYS.filter((key) => teams || key !== "teams");
-  const [chosen, setChosen] = useState<Set<Section>>(() => new Set(DEFAULT_SECTIONS.filter((key) => offered.includes(key))));
+  const [type, setType] = useState<ReportType>("summary");
+  // Null until the sections are changed by hand: the report type decides them.
+  const [custom, setCustom] = useState<Set<Section> | null>(null);
   const [format, setFormat] = useState<"pdf" | "excel">("pdf");
+  const offered = SECTION_KEYS.filter((key) => teams || key !== "teams");
+  const chosen = custom ?? new Set(typeSections(type, teams));
 
   const generate = () => {
     const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v));
@@ -39,12 +47,12 @@ export function ReportExport({ params, period, scope, staff, programme, teams, l
     }
     setOpen(false);
   };
-  const toggle = (key: Section) => setChosen((current) => {
-    const next = new Set(current);
+  const toggle = (key: Section) => {
+    const next = new Set(chosen);
     if (next.has(key)) next.delete(key);
     else next.add(key);
-    return next;
-  });
+    setCustom(next);
+  };
 
   return (
     <>
@@ -67,13 +75,13 @@ export function ReportExport({ params, period, scope, staff, programme, teams, l
             {staff ? <div><dt>Staff Member</dt><dd>{staff}</dd></div> : null}
             {programme ? <div><dt>Programme</dt><dd>{programme}</dd></div> : null}
           </dl>
-          <fieldset className="export-sections">
-            <legend>Report Sections</legend>
-            <div className="export-checks">
-              {offered.map((key) => (
-                <label key={key} className="check">
-                  <input type="checkbox" checked={chosen.has(key)} onChange={() => toggle(key)} />
-                  <span>{SECTIONS[key]}</span>
+          <fieldset className="export-format">
+            <legend>Report Type</legend>
+            <div className="format-options">
+              {(Object.keys(REPORT_TYPES) as ReportType[]).map((key) => (
+                <label key={key} className="format-option">
+                  <input type="radio" name="type" checked={type === key} onChange={() => { setType(key); setCustom(null); }} />
+                  <span><strong>{REPORT_TYPES[key]}</strong><span>{ABOUT[key]}</span></span>
                 </label>
               ))}
             </div>
@@ -93,6 +101,17 @@ export function ReportExport({ params, period, scope, staff, programme, teams, l
               </label>
             </div>
           </fieldset>
+          <details className="export-more">
+            <summary>Customise Sections</summary>
+            <div className="export-checks">
+              {offered.map((key) => (
+                <label key={key} className="check">
+                  <input type="checkbox" checked={chosen.has(key)} onChange={() => toggle(key)} />
+                  <span>{SECTIONS[key]}</span>
+                </label>
+              ))}
+            </div>
+          </details>
         </Modal>
       ) : null}
     </>

@@ -4,17 +4,18 @@ import { redirect } from "next/navigation";
 import { Brand } from "@/components/Brand";
 import "@/components/shell/shell.css";
 import { HOME } from "@/lib/auth/roles";
+import { ORGANISATION } from "@/lib/organisation";
 import { currentViewer } from "@/lib/auth/session";
 import { ProductPreview } from "./ProductPreview";
 import { SignIn, SignInButton } from "./SignIn";
 import "./login.css";
 
-export const metadata: Metadata = { title: { absolute: "WorkTrack for TA Connect" } };
+export const metadata: Metadata = { title: { absolute: "WorkTrack" } };
 
 const PARTS = [
-  { Icon: NotebookPen, title: "Daily work reporting", text: "Log each work entry once, with its programme, time, status and evidence." },
-  { Icon: TableProperties, title: "Automatic timesheets", text: "Each month’s timesheet is built from those records, ready for Excel or printing." },
-  { Icon: ChartColumnBig, title: "Executive intelligence", text: "See who has reported today, read the work, and follow patterns across programmes." },
+  { Icon: NotebookPen, title: "Daily Reporting", text: "Capture daily work and staff contributions." },
+  { Icon: TableProperties, title: "Automatic Timesheets", text: "Generate timesheets directly from work records." },
+  { Icon: ChartColumnBig, title: "Operational Insights", text: "Understand team activities and make informed decisions." },
 ];
 
 /** The public page and the way in. Nothing about staff or their work is shown before signing in. */
@@ -32,14 +33,13 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
         <main>
           <section className="hero">
             <div className="hero-copy">
-              <p className="hero-eyebrow">WorkTrack for TA Connect</p>
               <h1><span>Work clearly.</span> <span>Decide confidently.</span></h1>
-              <p className="hero-lead">Record daily work, simplify timesheets and turn everyday activities into actionable operational insights.</p>
+              <p className="hero-lead">Record daily work, automate timesheets and gain meaningful insights into how your organisation works.</p>
               <SignInButton className="btn btn-primary hero-cta" />
             </div>
             <ProductPreview />
           </section>
-          <section className="parts" aria-label="What WorkTrack does">
+          <section className="parts" aria-label="What you can do">
             {PARTS.map(({ Icon, title, text }) => (
               <div key={title}>
                 <Icon size={22} aria-hidden="true" />
@@ -50,7 +50,10 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
           </section>
         </main>
         <footer className="landing-footer">
-          <Brand />
+          {ORGANISATION.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={ORGANISATION.logo} alt={ORGANISATION.name} height={28} />
+          ) : <p>{ORGANISATION.name}</p>}
         </footer>
       </div>
     </SignIn>

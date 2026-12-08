@@ -119,12 +119,10 @@ test("the projected line starts at what is recorded and ends at the projection",
   assert.equal(forecastSeries(input), null);
 });
 
-test("November's observations state their evidence", () => {
-  const found = insights(input, november, october);
-  const text = found.map((i) => `${i.title}: ${i.evidence}`).join("\n");
-  assert.match(text, /EMBRACE/);
-  assert.match(text, /Overtime Increase: Monitoring and Evaluation/);
-  assert.match(text, /Aggregate facility data expected this week has not arrived/);
-  assert.equal(found[0].id, "gaps");
-  assert.equal(found.at(-1)!.id, "overtime");
+test("November's insights name the changes that reporting supports", () => {
+  const found = insights(input, november, october, { compare: true, reliable: true });
+  const text = found.map((i) => `${i.title}: ${i.text}`).join("\n");
+  assert.match(text, /EMBRACE: hours up/);
+  assert.match(text, /Overtime rose in Monitoring and Evaluation/);
+  assert.doesNotMatch(text, /Concentration|Blocker|Reporting Gaps/);
 });

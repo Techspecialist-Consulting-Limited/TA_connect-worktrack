@@ -23,7 +23,7 @@ export function useWorkActions() {
         const result = await deleteWorkLogAction(removing.id, removing.version);
         if (!result.ok) return setFailure(result.message);
         setRemoving(null);
-        setMessage({ text: "Work entry deleted." });
+        setMessage({ text: "Activity deleted." });
       } catch {
         setFailure("Connection failed. Nothing was deleted.");
       }
@@ -34,13 +34,13 @@ export function useWorkActions() {
       <Toast message={message} onDone={dismiss} />
       {removing ? (
         <Modal
-          title="Delete Work Entry?"
+          title="Delete Activity?"
           onClose={() => setRemoving(null)}
           footer={
             <>
               <span className="modal-note error" role="alert">{failure}</span>
               <button type="button" className="btn" onClick={() => setRemoving(null)}>Cancel</button>
-              <button type="button" className="btn btn-danger" disabled={busy} onClick={remove}>{busy ? "Deleting…" : "Delete Work Entry"}</button>
+              <button type="button" className="btn btn-danger" disabled={busy} onClick={remove}>{busy ? "Deleting…" : "Delete Activity"}</button>
             </>
           }
         >

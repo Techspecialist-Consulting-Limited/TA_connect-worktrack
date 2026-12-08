@@ -26,9 +26,9 @@
   .overview-table tr > * { display: block; width: auto; min-width: 0; padding: 0; border: 0; }
   .overview-table tr > th { grid-column: 1; grid-row: 1; }
   .overview-table .person { min-width: 0; }
-  .overview-table tr > td[data-label="Activities"] { display: none; }
-  .overview-table tr > td[data-label="Hours"] { grid-column: 2; grid-row: 1; }
-  .overview-table tr > td[data-label="Reporting"] { grid-column: 1 / -1; padding-left: 48px; }
+  .overview-table tr > td[data-label="Work Entries"] { display: none; }
+  .overview-table tr > td[data-label="Hours Worked"] { grid-column: 2; grid-row: 1; }
+  .overview-table tr > td[data-label="Reporting Status"] { grid-column: 1 / -1; padding-left: 48px; }
   .overview-table tr > .work-cell { grid-column: 1 / -1; padding-left: 48px; }
   .overview-table tr > .open-cell { display: none; }
 }
@@ -40,3 +40,16 @@
 .hours-progress .meter-full i { background: var(--done); }
 .hours-progress .meter-remaining i { background: var(--progress); }
 .hours-progress .meter-outstanding i { background: #c98a1f; }
+
+/* Leave beside a name */
+.person-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.leave-tag { position: relative; z-index: 1; padding: 1px 8px; border: 0; border-radius: 999px; background: var(--leave-tint); color: var(--leave); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap; cursor: pointer; }
+a.leave-tag { text-decoration: none; }
+.leave-tag:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.team-metrics { display: grid; gap: 10px; }
+.team-empty { color: var(--secondary); font-weight: 550; }
+@media (max-width: 900px) {
+  .member-table.period-compact tr > td[data-label="Hours Worked"] { grid-column: 2; grid-row: 1; }
+  .member-table.period-compact tr > td[data-label="Days Reported"], .member-table.period-compact tr > td[data-label="Outstanding Hours"] { grid-column: 1 / -1; padding-left: 48px; text-align: left; }
+  .member-table.period-compact tr > td[data-label="Outstanding Hours"]::before { content: "Outstanding Hours: "; color: var(--secondary); }
+}

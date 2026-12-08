@@ -65,17 +65,17 @@ export function validateWorkLog(input: WorkLogInput, today: string, maxFiles: nu
   if (!isDateKey(input.workDate)) errors.workDate = "Select a date.";
   else if (input.workDate > today) errors.workDate = "Work cannot be reported for a future date.";
   if (!input.programmeId) errors.programmeId = "Select a programme.";
-  if (!input.title.trim()) errors.title = "Enter a title.";
-  else if (input.title.length > LIMITS.title) errors.title = `Title must be under ${LIMITS.title} characters.`;
+  if (!input.title.trim()) errors.title = "Enter an activity title.";
+  else if (input.title.length > LIMITS.title) errors.title = `Activity Title must be under ${LIMITS.title} characters.`;
   if (!input.description.trim()) errors.description = "Enter a work description.";
   else if (input.description.length > LIMITS.description) errors.description = `Work Description must be under ${LIMITS.description} characters.`;
   const minutes = input.durationMinutes;
-  if (!Number.isInteger(minutes) || minutes <= 0) errors.durationMinutes = "Enter the time spent.";
-  else if (minutes > LIMITS.dayMinutes) errors.durationMinutes = "Time Spent cannot exceed 24 hours.";
+  if (!Number.isInteger(minutes) || minutes <= 0) errors.durationMinutes = "Enter the hours spent.";
+  else if (minutes > LIMITS.dayMinutes) errors.durationMinutes = "Hours Spent cannot exceed 24 hours.";
   if (!STATUSES.includes(input.status as Status)) errors.status = "Select a status.";
   if (input.status === "blocked" && !input.blocker.trim()) errors.blocker = "Enter the blocker details.";
   else if (input.blocker.length > LIMITS.blocker) errors.blocker = `Blocker Details must be under ${LIMITS.blocker} characters.`;
-  if (input.outcome.length > LIMITS.outcome) errors.outcome = `Outcome or Next Steps must be under ${LIMITS.outcome} characters.`;
+  if (input.outcome.length > LIMITS.outcome) errors.outcome = `Outcome / Next Steps must be under ${LIMITS.outcome} characters.`;
   if (input.attachmentIds.length > maxFiles) errors.attachmentIds = `Attach no more than ${maxFiles} files.`;
   return errors;
 }

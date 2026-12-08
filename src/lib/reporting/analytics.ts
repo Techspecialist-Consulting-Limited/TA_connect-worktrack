@@ -58,6 +58,10 @@ export interface PersonFigures {
   scheduledDays: number;
   reportedScheduledDays: number;
   missingDates: string[];
+  /** Completed working days with hours never reported, and how many. */
+  shortDays: { date: string; minutes: number }[];
+  /** Days with hours beyond the scheduled day, today included. */
+  overtimeDays: { date: string; minutes: number }[];
   daysWithRecords: number;
   activities: number;
   completed: number;
@@ -77,7 +81,7 @@ export function personFigures(input: Input, range: Range): PersonFigures[] {
     const result: PersonFigures = {
       person,
       minutes: sum(mine, (r) => r.durationMinutes),
-      regular: 0, overtime: 0, expected: 0, coveredMinutes: 0, unreported: 0, leave: 0, leaveDays: 0, scheduledDays: 0, reportedScheduledDays: 0, missingDates: [],
+      regular: 0, overtime: 0, expected: 0, coveredMinutes: 0, unreported: 0, leave: 0, leaveDays: 0, scheduledDays: 0, reportedScheduledDays: 0, missingDates: [], shortDays: [], overtimeDays: [],
       daysWithRecords: new Set(mine.map((r) => r.workDate)).size,
       activities: mine.length,
       completed: mine.filter((r) => r.status === "completed").length,
@@ -90,6 +94,7 @@ export function personFigures(input: Input, range: Range): PersonFigures[] {
       const day = dayFigures(days.get(date) ?? 0, date, input.schedule, onLeave(input.leave, person.id, date));
       result.regular += day.regular;
       result.overtime += day.overtime;
+      if (day.overtime) result.overtimeDays.push({ date, minutes: day.overtime });
       // Leave still to come is not counted as taken.
       if (date < input.today && day.leave) {
         result.leave += day.leave;
@@ -99,6 +104,7 @@ export function personFigures(input: Input, range: Range): PersonFigures[] {
         result.expected += day.expected;
         result.coveredMinutes += day.regular;
         result.unreported += day.unreported;
+        if (day.unreported) result.shortDays.push({ date, minutes: day.unreported });
         result.scheduledDays += 1;
         if (day.actual) result.reportedScheduledDays += 1;
         else result.missingDates.push(date);
@@ -159,6 +165,9 @@ export interface Bucket {
   /** Scheduled hours of the people in view, less leave: the capacity the hours are set against. */
   expected: number;
   activities: number;
+  /** Over completed days only: scheduled hours never reported, and person-days with no report. */
+  outstanding: number;
+  missing: number;
 }
 
 export function trend(input: Input, range: Range, grain: Grain): Bucket[] {
@@ -169,13 +178,17 @@ export function trend(input: Input, range: Range, grain: Grain): Bucket[] {
   for (const date of datesIn(range)) {
     const key = grain === "day" ? date : grain === "week" ? mondayOf(date) : date.slice(0, 7);
     let bucket = buckets.get(key);
-    if (!bucket) buckets.set(key, (bucket = { key, from: date, to: date, minutes: 0, regular: 0, overtime: 0, expected: 0, activities: 0 }));
+    if (!bucket) buckets.set(key, (bucket = { key, from: date, to: date, minutes: 0, regular: 0, overtime: 0, expected: 0, activities: 0, outstanding: 0, missing: 0 }));
     bucket.to = date;
     for (const id of ids) {
       const day = dayFigures(everything.get(id)?.get(date) ?? 0, date, input.schedule, onLeave(input.leave, id, date));
       bucket.regular += day.regular;
       bucket.overtime += day.overtime;
       bucket.expected += day.expected;
+      if (date < input.today && day.expected) {
+        bucket.outstanding += day.unreported;
+        if (!day.actual) bucket.missing += 1;
+      }
     }
   }
   for (const record of view) {
@@ -297,6 +310,8 @@ export function blockerGroups(records: Activity[]) {
 }
 
 export const MIN_COMPLETED_DAYS = 5;
+/** Below this many people one person's pattern swamps the estimate. */
+export const MIN_FORECAST_PEOPLE = 4;
 export const MIN_COVERAGE = 0.6;
 
 /**
@@ -317,6 +332,7 @@ export function forecast(input: Input, month = input.today.slice(0, 7)) {
   const mine = input.records.filter((r) => ids.has(r.userId) && r.workDate >= dates[0] && r.workDate <= input.today && (!input.programmeId || r.programmeId === input.programmeId));
   const actual = sum(mine, (r) => r.durationMinutes);
   if (completed.length < MIN_COMPLETED_DAYS) return { ...base, actual, available: false as const, reason: "days" as const };
+  if (input.people.length < MIN_FORECAST_PEOPLE) return { ...base, actual, available: false as const, reason: "people" as const };
 
   const people = personFigures({ ...input, programmeId: undefined }, { from: dates[0], to: input.today });
   const coverage = ratio(sum(people, (p) => p.reportedScheduledDays), sum(people, (p) => p.scheduledDays));

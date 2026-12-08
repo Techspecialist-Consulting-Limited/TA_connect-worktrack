@@ -1,60 +1,57 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { hours, hoursValue, percent, shortDate } from "@/lib/format";
 import type { SheetDay } from "@/lib/reporting/timesheet";
 import type { Slice } from "../ui/visuals";
 
-/**
- * A chart's small picture and one line about what it holds, so a person knows what they are
- * about to open. Choosing the card opens the chart itself over this one.
- */
-export function ViewCard({ href, title, lines, children }: { href: string; title: string; lines: string[]; children: React.ReactNode }) {
+/** A small picture of a breakdown. Choosing the card opens it in full over this one. */
+export function ViewCard({ href, title, summary, children }: { href: string; title: string; summary: string; children: React.ReactNode }) {
   return (
-    <Link className="view-card" href={href} scroll={false} aria-label={`${title}. ${lines.join(". ")}. Open`}>
+    <Link className="view-card" href={href} scroll={false} aria-label={`${title}. ${summary}. View Details`}>
       <span className="view-card-head">
         <strong>{title}</strong>
         <ChevronRight size={16} aria-hidden="true" />
       </span>
-      <span className="view-card-mini" aria-hidden="true">{children}</span>
-      <span className="view-card-lines">{lines.map((line) => <span key={line}>{line}</span>)}</span>
+      <span className="view-card-body" aria-hidden="true">{children}</span>
     </Link>
   );
 }
 
-/** The hours of each day as tiny columns. */
-export function MiniColumns({ values, standard }: { values: number[]; standard?: number }) {
-  const top = Math.max(...values, standard ?? 0, 1);
-  const width = values.length * 10;
-  return (
-    <svg className="mini mini-columns" viewBox={`0 0 ${width} 30`} preserveAspectRatio="none" width="100%" height="30">
-      {values.map((v, i) => {
-        const h = v ? Math.max(3, (v / top) * 28) : 1.5;
-        return <rect key={i} x={i * 10 + 1.5} y={30 - h} width={7} height={h} rx={1.5} fill={v ? "var(--accent)" : "var(--border-strong)"} />;
-      })}
-    </svg>
-  );
-}
+const STATE_WORDS: Record<SheetDay["state"], string> = { recorded: "", missing: "Not reported", off: "Non-working day", open: "Not yet reported", future: "Upcoming", leave: "On leave" };
 
-function dayKind(day: SheetDay): string {
-  if (day.state !== "recorded") return day.state === "open" ? "future" : day.state;
-  if (day.overtime > 0) return "over";
-  return day.expected && day.actual < day.expected ? "short" : "ok";
-}
-
-/** The month as a row of small squares, coloured as in the calendar. */
-export function MiniDots({ days }: { days: SheetDay[] }) {
+/** A week's hours, one column a day. A day without hours says why: not reported, leave, not working or still to come. */
+export function WeekColumns({ days }: { days: SheetDay[] }) {
+  const top = Math.max(...days.map((d) => d.actual), ...days.map((d) => d.expected), 1);
   return (
-    <span className="mini-dots">
-      {days.map((day) => <i key={day.date} className={`heat-${dayKind(day)}`} />)}
+    <span className="week-columns">
+      {days.map((day) => (
+        <span key={day.date} className={`is-${day.state}`} title={`${shortDate(day.date)}: ${day.actual ? hours(day.actual) : STATE_WORDS[day.state]}`}>
+          <em className="num">{day.actual ? hoursValue(day.actual) : day.state === "leave" ? "L" : day.state === "missing" ? "–" : ""}</em>
+          <i><b style={{ height: `${(day.actual / top) * 100}%` }} /></i>
+          <span>{day.weekday}</span>
+        </span>
+      ))}
     </span>
   );
 }
 
-/** The programmes' shares as one bar. */
-export function MiniSplit({ slices }: { slices: Slice[] }) {
+/** Hours by programme: one bar, then the largest shares in words. */
+export function ProgrammeShares({ slices, limit = 4 }: { slices: Slice[]; limit?: number }) {
   const parts = slices.filter((s) => s.minutes > 0);
+  const total = parts.reduce((sum, s) => sum + s.minutes, 0);
+  if (!total) return <span className="muted small">No hours reported</span>;
   return (
-    <span className="mini-split">
-      {parts.map((s) => <i key={s.label} style={{ flexGrow: s.minutes, background: s.colour }} />)}
+    <span className="shares">
+      <span className="mini-split">{parts.map((s) => <i key={s.label} style={{ flexGrow: s.minutes, background: s.colour }} />)}</span>
+      {parts.slice(0, limit).map((s) => (
+        <span key={s.label} className="shares-row">
+          <i style={{ background: s.colour }} />
+          <span>{s.label}</span>
+          <span className="num">{hours(s.minutes)}</span>
+          <span className="num muted">{percent(s.minutes, total)}</span>
+        </span>
+      ))}
+      {parts.length > limit ? <span className="muted small">+{parts.length - limit} more</span> : null}
     </span>
   );
 }

@@ -45,8 +45,8 @@ async function ownRecord(tx: Tx, viewer: Viewer, id: string, version: number | u
   const [current] = UUID.test(id)
     ? await tx.select().from(workLogs).where(and(eq(workLogs.id, id), eq(workLogs.userId, viewer.id), isNull(workLogs.deletedAt))).limit(1)
     : [];
-  if (!current) throw new Refused("This work entry no longer exists.");
-  if (current.version !== version) throw new Refused("This work entry was changed in another window. Close the form and open it again.");
+  if (!current) throw new Refused("This activity no longer exists.");
+  if (current.version !== version) throw new Refused("This activity was changed in another window. Close the form and open it again.");
   return current;
 }
 

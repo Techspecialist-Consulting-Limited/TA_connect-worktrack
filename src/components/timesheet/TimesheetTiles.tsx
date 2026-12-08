@@ -1,42 +1,77 @@
-import { hoursValue, plural } from "@/lib/format";
-import type { Timesheet } from "@/lib/reporting/timesheet";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { hours, monthName, shortDate } from "@/lib/format";
+import { TIMESHEET_ORDER, visibleMetrics, type MetricKey } from "@/lib/reporting/metrics";
+import type { SheetDay, Timesheet } from "@/lib/reporting/timesheet";
+import { Modal } from "../ui/Modal";
 import { MetricCard, Metrics } from "../ui/Page";
 
-export function TimesheetTiles({ sheet }: { sheet: Timesheet }) {
+const HINTS: Partial<Record<MetricKey, string>> = {
+  worked: "All hours in the month’s work reports, including overtime.",
+  outstanding: "Scheduled hours on days already over that no work report covers. Leave is excluded. This reflects reporting only, not attendance.",
+  leave: "Scheduled hours covered by recorded leave. Not counted as hours worked.",
+  overtime: "Reported hours above each day’s standard working hours.",
+};
+
+/** The figure each card's dates add up to. */
+const PER_DAY: Partial<Record<MetricKey, (day: SheetDay) => number>> = {
+  outstanding: (d) => d.unreported,
+  leave: (d) => d.leave,
+  overtime: (d) => d.overtime,
+};
+
+/**
+ * The month's figures above a timesheet. Only those with something to say show. Each opens what
+ * it is made of: the month for hours worked, and the dates for the others.
+ */
+export function TimesheetTiles({ sheet, dayAddress }: { sheet: Timesheet; dayAddress: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState<MetricKey | null>(null);
   const { totals } = sheet;
-  const period = sheet.complete ? "the month" : "the month up to yesterday";
+  const metrics = visibleMetrics({ worked: totals.actual, outstanding: totals.unreported, leave: totals.leave, overtime: totals.overtime }, TIMESHEET_ORDER, "worked");
+  const visit = (date: string, tab: "day" | "month") => router.push(`${dayAddress}${dayAddress.includes("?") ? "&" : "?"}day=${date}&tab=${tab}`, { scroll: false });
+  const value = open ? PER_DAY[open] : undefined;
+  const days = value ? sheet.days.filter((d) => value(d) > 0) : [];
+  const title = metrics.find((m) => m.key === open)?.label ?? "";
+
   return (
-    <Metrics columns={4} className="no-print">
-      <MetricCard
-        tone="accent"
-        label="Total Hours Worked"
-        value={hoursValue(totals.actual)}
-        unit="h"
-        note={`Reported on ${plural(totals.daysRecorded, "day")}`}
-        hint="All hours in the month’s work reports: Regular Hours plus Overtime Hours."
-      />
-      <MetricCard
-        label="Regular Hours"
-        value={hoursValue(totals.regular)}
-        unit="h"
-        note="Within the standard working day"
-        hint="Reported hours up to each day’s standard working hours."
-      />
-      <MetricCard
-        label="Overtime Hours"
-        value={hoursValue(totals.overtime)}
-        unit="h"
-        note="Beyond the standard working day"
-        hint="Reported hours above each day’s standard working hours."
-      />
-      <MetricCard
-        tone={totals.daysMissing ? "warn" : undefined}
-        label="Outstanding Hours"
-        value={hoursValue(totals.unreported)}
-        unit="h"
-        note={sheet.complete ? (totals.daysMissing ? `${plural(totals.daysMissing, "day")} with no work report` : "All scheduled days reported") : "Up to yesterday. Today not included"}
-        hint={`Scheduled hours in ${period} not yet covered by work reports. This reflects reporting only, not attendance.`}
-      />
-    </Metrics>
+    <>
+      <Metrics className="no-print">
+        {metrics.map((m) => (
+          <MetricCard
+            key={m.key}
+            tone={m.key === "worked" ? "accent" : m.key === "outstanding" ? "warn" : undefined}
+            label={m.label}
+            value={m.value}
+            unit={m.unit}
+            hint={HINTS[m.key]}
+            onSelect={m.key === "worked" ? (totals.actual ? () => visit(`${sheet.month}-01`, "month") : undefined) : () => setOpen(m.key)}
+          />
+        ))}
+      </Metrics>
+      {value ? (
+        <Modal
+          title={title}
+          subtitle={`${monthName(sheet.month)}${open === "outstanding" && !sheet.complete ? ", up to yesterday" : ""}`}
+          onClose={() => setOpen(null)}
+          footer={<button type="button" className="btn" autoFocus onClick={() => setOpen(null)}>Close</button>}
+        >
+          <ul className="date-hours">
+            {days.map((day) => (
+              <li key={day.date}>
+                {day.upcoming ? (
+                  <span><span>{shortDate(day.date)}</span><strong className="num">{hours(value(day))}</strong></span>
+                ) : (
+                  <button type="button" onClick={() => { setOpen(null); visit(day.date, "day"); }}><span>{shortDate(day.date)}</span><strong className="num">{hours(value(day))}</strong></button>
+                )}
+              </li>
+            ))}
+            <li className="date-hours-total"><span><span>Total</span><strong className="num">{hours(days.reduce((sum, d) => sum + value(d), 0))}</strong></span></li>
+          </ul>
+        </Modal>
+      ) : null}
+    </>
   );
 }

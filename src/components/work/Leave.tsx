@@ -37,7 +37,7 @@ export function OtherEntries({ onClose, onLeave }: { onClose: () => void; onLeav
 /** Records new leave, or changes a period already recorded. */
 export function LeaveForm({ period, date, today, schedule, onClose, onSaved }: {
   period?: LeavePeriod;
-  /** The date open on My Records, used for both dates of new leave. */
+  /** The date open on the Daily Log, used for both dates of new leave. */
   date: string;
   today: string;
   schedule: Schedule;
@@ -173,26 +173,30 @@ export function LeaveCard({ period, date, today, schedule, onEdit, onSaved }: {
   );
 }
 
-/** Read-only details of one leave period, opened from a timesheet cell. */
-export function LeaveDetails({ period, person, schedule, today, onClose }: {
-  period: Pick<LeavePeriod, "startDate" | "endDate">;
+/** Read-only details of leave: one period from a timesheet cell, or each period behind a staff list's tag. */
+export function LeaveDetails({ periods, person, schedule, today, onClose }: {
+  periods: Pick<LeavePeriod, "startDate" | "endDate">[];
   person: { fullName: string; jobTitle: string; staffCode?: string };
   schedule: Schedule;
   today: string;
   onClose: () => void;
 }) {
-  const span = duration(period, schedule);
-  const tense = leaveTense(period, today);
   return (
     <Modal title="Leave Details" subtitle={`${person.fullName}, ${person.jobTitle}`} onClose={onClose} footer={<button type="button" className="btn" autoFocus onClick={onClose}>Close</button>}>
-      <dl className="leave-span leave-details">
-        {person.staffCode ? <div><dt>Staff ID</dt><dd>{person.staffCode}</dd></div> : null}
-        <div><dt>Status</dt><dd><span className="pill pill-leave">{tense === "scheduled" ? "Scheduled Leave" : tense === "current" ? "On Leave" : "Leave Recorded"}</span></dd></div>
-        <div><dt>Start Date</dt><dd>{mediumDate(period.startDate)}</dd></div>
-        <div><dt>End Date</dt><dd>{mediumDate(period.endDate)}</dd></div>
-        <div><dt>Leave Duration</dt><dd>{span.days}</dd></div>
-        <div><dt>Scheduled Hours Covered</dt><dd>{span.hours}</dd></div>
-      </dl>
+      {periods.map((period) => {
+        const span = duration(period, schedule);
+        const tense = leaveTense(period, today);
+        return (
+          <dl key={period.startDate} className="leave-span leave-details">
+            {person.staffCode ? <div><dt>Staff ID</dt><dd>{person.staffCode}</dd></div> : null}
+            <div><dt>Status</dt><dd><span className="pill pill-leave">{tense === "scheduled" ? "Scheduled Leave" : tense === "current" ? "On Leave" : "Leave Recorded"}</span></dd></div>
+            <div><dt>Start Date</dt><dd>{mediumDate(period.startDate)}</dd></div>
+            <div><dt>End Date</dt><dd>{mediumDate(period.endDate)}</dd></div>
+            <div><dt>Leave Duration</dt><dd>{span.days}</dd></div>
+            <div><dt>Scheduled Hours Covered</dt><dd>{span.hours}</dd></div>
+          </dl>
+        );
+      })}
     </Modal>
   );
 }

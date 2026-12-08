@@ -47,6 +47,10 @@ export function StaffDay({ greeting, date, today, figures, activities, programme
   // Anything typed would be lost, so it is asked first.
   const guard = (then: () => void) => (unsaved ? setLeaving(() => then) : then());
   const total = figures.actual;
+  // The one figure beside the hours: overtime, or what is still unreported. A day still open is never "outstanding".
+  const beside = figures.overtime ? { label: "Overtime", minutes: figures.overtime, warn: true }
+    : figures.unreported ? { label: isToday ? "Hours Remaining" : "Outstanding Hours", minutes: figures.unreported, warn: !isToday }
+    : null;
 
   return (
     <div className="page page-day">
@@ -55,23 +59,25 @@ export function StaffDay({ greeting, date, today, figures, activities, programme
           <h1>{greeting}</h1>
           <p><strong>{longDate(date)}</strong>{isToday ? ". Today." : ""}</p>
         </div>
-        <section className="day-strip" aria-label="Daily Work Summary">
+        <section className="day-strip" aria-label="Hours for this day">
           <div className="day-strip-main">
             <span className="day-strip-label">Hours Worked</span>
             <strong className="num">{hoursValue(total)}<small>h</small></strong>
-            <span className="muted small">{figures.leave ? "On Leave" : figures.expected ? `Scheduled: ${hoursValue(figures.expected)}h` : "Not a working day"}</span>
+            {figures.leave || !figures.expected ? <span className="muted small">{figures.leave ? "On Leave" : "Non-working day"}</span> : null}
           </div>
           <DayBar segments={daySegments(activities, colours)} standard={figures.expected} legend={false} />
-          <div className={figures.overtime ? "day-strip-over is-over" : "day-strip-over"}>
-            <span className="day-strip-label">Overtime Hours</span>
-            <strong className="num">{hoursValue(figures.overtime)}<small>h</small></strong>
-          </div>
+          {beside ? (
+            <div className={beside.warn ? "day-strip-over is-over" : "day-strip-over"}>
+              <span className="day-strip-label">{beside.label}</span>
+              <strong className="num">{hoursValue(beside.minutes)}<small>h</small></strong>
+            </div>
+          ) : null}
         </section>
         <div className="actions no-print"><DayStepper date={date} today={today} onChange={(next) => guard(() => visit(next))} /></div>
       </header>
 
       <div className="day-grid">
-        <section className="day-form" aria-label={covering ? "Leave" : editing ? "Edit Work Entry" : "Add Work Entry"}>
+        <section className="day-form" aria-label={covering ? "Leave" : editing ? "Edit Activity" : "Add Activity"}>
           {covering ? (
             <LeaveCard key={`${covering.id}-${covering.version}`} period={covering} date={date} today={today} schedule={schedule} onEdit={() => setLeaveWindow(covering)} onSaved={leaveSaved} />
           ) : (
@@ -90,7 +96,7 @@ export function StaffDay({ greeting, date, today, figures, activities, programme
           )}
         </section>
 
-        <Panel className="day-list" title="Daily Work Summary" note={activities.length ? plural(activities.length, "work entry", "work entries") : undefined}>
+        <Panel className="day-list" title="Work Summary" note={activities.length ? plural(activities.length, "work entry", "work entries") : undefined}>
           {activities.length ? (
             <div className="day-list-scroll">
               <ActivityList
@@ -103,7 +109,7 @@ export function StaffDay({ greeting, date, today, figures, activities, programme
               />
             </div>
           ) : (
-            <p className="entry-empty">No work entries recorded for this date.</p>
+            <p className="entry-empty">No activities yet</p>
           )}
         </Panel>
       </div>
@@ -116,7 +122,7 @@ export function StaffDay({ greeting, date, today, figures, activities, programme
       ) : null}
       {leaving ? (
         <Modal
-          title="Discard Unsaved Work Entry?"
+          title="Discard Unsaved Activity?"
           onClose={() => setLeaving(null)}
           footer={
             <>
@@ -125,7 +131,7 @@ export function StaffDay({ greeting, date, today, figures, activities, programme
             </>
           }
         >
-          <p>The work entry you started has not been saved.</p>
+          <p>The activity you started has not been saved.</p>
         </Modal>
       ) : null}
     </div>

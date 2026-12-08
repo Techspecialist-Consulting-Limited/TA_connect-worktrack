@@ -2,60 +2,10 @@
  * The small pictures the drill-down is built from. Each says one thing, carries its numbers in text
  * as well, and uses the shared state colours (green reported, amber short, indigo overtime).
  */
-import { CircleCheck, TimerReset, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { hours, hoursValue, percent } from "@/lib/format";
 import type { SheetDay } from "@/lib/reporting/timesheet";
-import { Pill } from "./StatusPill";
 import "./visuals.css";
-
-/** The figure a drill-down opens with: the hours for the day, week or month, against the standard. */
-export function TotalHours({ label, minutes, expected, overtime, unreported }: { label: string; minutes: number; expected: number; overtime: number; unreported: number }) {
-  const scale = Math.max(minutes, expected, 1);
-  return (
-    <section className="total" aria-label={label}>
-      <div className="total-main">
-        <span className="total-label">{label}</span>
-        <strong className="num">{hoursValue(minutes)}<small>h</small></strong>
-      </div>
-      <div className="total-side">
-        {expected ? <span className="total-of">Scheduled: <b className="num">{hours(expected)}</b></span> : <span className="total-of">Not a working day</span>}
-        {overtime > 0 ? (
-          <Pill tone="warn" icon={<TimerReset size={14} aria-hidden="true" />}>Overtime: {hours(overtime)}</Pill>
-        ) : unreported > 0 ? (
-          <Pill tone="neutral" icon={<TriangleAlert size={14} aria-hidden="true" />}>Outstanding: {hours(unreported)}</Pill>
-        ) : expected ? (
-          <Pill tone="done" icon={<CircleCheck size={14} aria-hidden="true" />}>Fully Reported</Pill>
-        ) : null}
-      </div>
-      {expected ? (
-        <div className="total-meter" aria-hidden="true">
-          <i style={{ width: `${(Math.min(minutes, expected) / scale) * 100}%` }} />
-          {minutes > expected ? <i className="is-over" style={{ width: `${((minutes - expected) / scale) * 100}%` }} /> : null}
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-/** A share of days as a ring, with the figure in its middle. */
-export function Ring({ value, label, sub, size = 84 }: { value: number | null; label: string; sub: string; size?: number }) {
-  const radius = 34;
-  const length = 2 * Math.PI * radius;
-  const share = value === null ? 0 : Math.min(Math.max(value, 0), 1);
-  return (
-    <figure className="ring" role="img" aria-label={`${label}, ${sub}`}>
-      <svg viewBox="0 0 84 84" width={size} height={size} aria-hidden="true">
-        <circle cx="42" cy="42" r={radius} fill="none" stroke="var(--subtle)" strokeWidth="9" />
-        {share > 0 ? <circle cx="42" cy="42" r={radius} fill="none" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${share * length} ${length}`} transform="rotate(-90 42 42)" /> : null}
-      </svg>
-      <figcaption>
-        <strong className="num">{label}</strong>
-        <span>{sub}</span>
-      </figcaption>
-    </figure>
-  );
-}
 
 export interface Slice {
   label: string;
@@ -148,10 +98,10 @@ export function MonthHeat({ days, blocked, href }: { days: SheetDay[]; blocked: 
       <ul className="heat-key" aria-label="Key">
         <li><i className="heat-ok" /> Reported</li>
         <li><i className="heat-short" /> Below Scheduled Hours</li>
-        <li><i className="heat-over" /> Overtime Hours</li>
-        <li><i className="heat-missing" /> No Work Report</li>
+        <li><i className="heat-over" /> Overtime</li>
+        <li><i className="heat-missing" /> Not Reported</li>
         <li><i className="heat-leave" /> On Leave</li>
-        <li><i className="heat-blocked-key" /> Blocked Work Entries</li>
+        <li><i className="heat-blocked-key" /> Blocked Work</li>
       </ul>
     </div>
   );

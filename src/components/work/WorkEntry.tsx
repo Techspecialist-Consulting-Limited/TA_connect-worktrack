@@ -121,7 +121,7 @@ export function WorkEntry({ record, date, programmes, colours, titles, onSaved, 
           if (record) onSaved("Changes saved.");
           else {
             reset();
-            onSaved("Work entry saved.");
+            onSaved("Activity saved.");
           }
           sent.current = false;
           return;
@@ -145,10 +145,10 @@ export function WorkEntry({ record, date, programmes, colours, titles, onSaved, 
   const invalid = (key: keyof FieldErrors) => Boolean(errors[key]) || undefined;
 
   return (
-    <form ref={form} className={record ? "entry entry-edit" : "entry"} onSubmit={submit} noValidate aria-label={record ? `Edit ${record.title}` : "Add Work Entry"}>
+    <form ref={form} className={record ? "entry entry-edit" : "entry"} onSubmit={submit} noValidate aria-label={record ? `Edit ${record.title}` : "Add Activity"}>
       {record ? (
         <header className="entry-head">
-          <h3>Edit Work Entry</h3>
+          <h3>Edit Activity</h3>
           <span className="muted small">{longDate(date)}</span>
         </header>
       ) : null}
@@ -169,7 +169,7 @@ export function WorkEntry({ record, date, programmes, colours, titles, onSaved, 
           {wrong("programmeId")}
         </div>
         <div className="field c6">
-          <Label id={`${ids}-title`}>Title</Label>
+          <Label id={`${ids}-title`}>Activity Title</Label>
           <TitleField value={title} titles={titles} maxLength={LIMITS.title} invalid={invalid("title")} labelId={`${ids}-title`} onChange={(next) => { setTitle(next); change("title"); }} />
           {wrong("title")}
         </div>
@@ -195,7 +195,7 @@ export function WorkEntry({ record, date, programmes, colours, titles, onSaved, 
           {wrong("durationMinutes")}
         </fieldset>
         <fieldset className="field c7">
-          <legend><Label>Work Entry Status</Label></legend>
+          <legend><Label>Status</Label></legend>
           <div className="segments">
             {STATUSES.map((value) => {
               const Icon = STATUS_ICONS[value];
@@ -228,7 +228,7 @@ export function WorkEntry({ record, date, programmes, colours, titles, onSaved, 
           </label>
         ) : null}
         <label className="field c7">
-          <Label optional>Outcome or Next Steps</Label>
+          <Label optional>Outcome / Next Steps</Label>
           <input className="input" value={outcome} maxLength={LIMITS.outcome} onChange={(e) => { setOutcome(e.target.value); change("outcome"); }} />
           {wrong("outcome")}
         </label>
@@ -256,7 +256,7 @@ export function WorkEntry({ record, date, programmes, colours, titles, onSaved, 
             {message ? <span className="modal-note error" role="alert">{message}</span> : <span className="modal-note muted small"><i className="required" aria-hidden="true">*</i> Required. Files: up to 5 of 10 MB, no patient or beneficiary data.</span>}
             {onCancel ? <button type="button" className="btn" onClick={() => (dirty ? setDiscarding(true) : leave())}>Cancel</button> : null}
             <button type="submit" className="btn btn-primary" disabled={saving || uploading}>
-              {saving ? "Saving…" : uploading ? "Uploading…" : record ? "Save Changes" : (<><Plus size={16} aria-hidden="true" /> Save Work Entry</>)}
+              {saving ? "Saving…" : uploading ? "Uploading…" : record ? "Save Changes" : (<><Plus size={16} aria-hidden="true" /> Save Activity</>)}
             </button>
           </>
         )}

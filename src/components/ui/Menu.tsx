@@ -1,6 +1,6 @@
 "use client";
 
-import { Ellipsis } from "lucide-react";
+import { ChevronDown, Ellipsis } from "lucide-react";
 import { useEffect } from "react";
 import { usePopover } from "./Popover";
 
@@ -11,8 +11,8 @@ export interface MenuItem {
   onSelect: () => void;
 }
 
-/** The "…" button of a row and the actions behind it. */
-export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
+/** The "…" button of a row, or a button with words, and the actions behind it. */
+export function Menu({ label, items, text }: { label: string; items: MenuItem[]; text?: React.ReactNode }) {
   const pop = usePopover({ align: "end" });
   const panel = pop.panel.ref;
   const buttons = () => Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
@@ -21,8 +21,8 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   }, [pop.open, panel]);
   return (
     <>
-      <button type="button" {...pop.trigger} className="btn btn-quiet btn-icon" aria-haspopup="menu" aria-label={label}>
-        <Ellipsis size={18} aria-hidden="true" />
+      <button type="button" {...pop.trigger} className={text ? "btn" : "btn btn-quiet btn-icon"} aria-haspopup="menu" aria-label={text ? undefined : label}>
+        {text ? <>{text}<ChevronDown size={15} aria-hidden="true" /></> : <Ellipsis size={18} aria-hidden="true" />}
       </button>
       <div {...pop.panel} className="popover menu">
         {pop.open ? (

@@ -8,13 +8,12 @@ export function BrandMark({ size = 28 }: { size?: number }) {
   );
 }
 
-/** A text wordmark. TA Connect's own logo has not been supplied, so none is invented. */
+/** The product's name and mark. The organisation using it is not part of the name. */
 export function Brand() {
   return (
     <span className="brand">
       <BrandMark />
       <strong>WorkTrack</strong>
-      <span className="brand-org">TA Connect</span>
     </span>
   );
 }

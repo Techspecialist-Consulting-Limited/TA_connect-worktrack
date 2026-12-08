@@ -39,10 +39,10 @@ export default async function MyTimesheetPage({ searchParams }: { searchParams: 
     <div className="page page-wide">
       <PageHeader
         title="Timesheet"
-        context={<><strong>{monthName(month)}</strong>. Select a day to view its work details.</>}
+        context={<><strong>{monthName(month)}</strong>{!sheet.complete && sheet.totals.unreported ? ". Outstanding Hours up to yesterday" : ""}</>}
         actions={<TimesheetControls path="/timesheet" month={month} thisMonth={thisMonth} download={`/api/timesheet?month=${month}`} />}
       />
-      <TimesheetTiles sheet={sheet} />
+      <TimesheetTiles sheet={sheet} dayAddress={withQuery("/timesheet", { month: one(query, "month") }, {})} />
       <TimesheetSheet sheet={sheet} person={person} leave={{ periods: leave, schedule, today }} dayAddress={withQuery("/timesheet", { month: one(query, "month") }, {})} />
       {day ? (
         <DrillCard leave={leave} person={person} date={day} tab={tab} activities={activities} schedule={schedule} today={today} programmes={programmes} colours={programmeColours(programmes)} path="/timesheet" query={query} close={["day", "tab"]} editHref={day === today ? "/" : `/?date=${day}`} />

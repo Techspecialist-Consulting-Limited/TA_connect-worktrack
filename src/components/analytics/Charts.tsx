@@ -19,8 +19,12 @@ export interface Column {
   title: string;
   /** One value for each series, or null where there is nothing to measure. */
   values: number[] | null;
-  /** Where the standard falls for this column, in the same units as the values: drawn as a tick. */
+  /** The expected amount for this column, in the same units as the values: drawn behind them. */
   standard?: number;
+  /** Days still to come: neither reported nor missing. */
+  upcoming?: boolean;
+  /** A further line for the tooltip, such as what is outstanding. */
+  note?: string;
   /** Said instead of figures where there is no value. */
   empty?: string;
   href?: string;
@@ -57,12 +61,13 @@ export function ColumnChart({ columns, series, format, max, label, axis = format
   const top = max ?? niceCeiling(Math.max(...columns.map((c) => Math.max(total(c.values), c.standard ?? 0)), 0) / unit) * unit;
   const every = Math.max(1, Math.ceil(columns.length / 12));
   const describe = (column: Column) =>
-    column.values === null
+    column.upcoming ? "Upcoming" : column.values === null
       ? (column.empty ?? "No value")
       : series.length > 1
         ? series.map((s, i) => `${s.name} ${format(column.values![i])}`).join(", ")
         : format(column.values[0]);
-  const missing = columns.some((c) => c.values === null);
+  const missing = columns.some((c) => c.values === null && !c.upcoming);
+  const upcoming = columns.some((c) => c.upcoming);
   const hasStandard = columns.some((c) => c.standard);
   return (
     <figure className="chart" aria-label={label}>
@@ -74,13 +79,13 @@ export function ColumnChart({ columns, series, format, max, label, axis = format
           <div className="chart-grid" aria-hidden="true"><i /><i /><i /><i /><i /></div>
           <ul className="columns">
             {columns.map((column, index) => {
-              const text = `${column.title}: ${describe(column)}`;
+              const text = [`${column.title}: ${describe(column)}`, !column.upcoming && column.standard ? `Expected ${format(column.standard)}` : "", column.note ?? ""].filter(Boolean).join(". ");
               const side = index < columns.length * 0.2 ? "start" : index > columns.length * 0.8 ? "end" : "middle";
               const bar = (
                 <>
-                  {column.standard ? <i className="column-standard" style={{ bottom: `${Math.min((column.standard / top) * 100, 100)}%` }} aria-hidden="true" /> : null}
+                  {column.standard ? <i className={column.upcoming ? "column-expected is-upcoming" : "column-expected"} style={{ height: `${Math.min((column.standard / top) * 100, 100)}%` }} aria-hidden="true" /> : null}
                   <span className="column">
-                    {column.values === null ? (
+                    {column.upcoming ? null : column.values === null ? (
                       <i className="column-none" />
                     ) : (
                       [...column.values.entries()].reverse().map(([i, value]) =>
@@ -91,6 +96,8 @@ export function ColumnChart({ columns, series, format, max, label, axis = format
                   <span className={`tooltip tooltip-${side}`} aria-hidden="true">
                     <strong>{describe(column)}</strong>
                     <span>{column.title}</span>
+                    {!column.upcoming && column.standard ? <span>Expected {format(column.standard)}</span> : null}
+                    {column.note ? <span>{column.note}</span> : null}
                   </span>
                 </>
               );
@@ -109,22 +116,24 @@ export function ColumnChart({ columns, series, format, max, label, axis = format
         </div>
       </div>
       <figcaption>
-        {series.length > 1 || missing || hasStandard ? (
+        {series.length > 1 || missing || upcoming || hasStandard ? (
           <Legend series={series.length > 1 ? series : undefined}>
-            {hasStandard ? <li><i className="key-standard" aria-hidden="true" />Scheduled Hours</li> : null}
-            {missing ? <li><i className="key-none" aria-hidden="true" />No Work Report</li> : null}
+            {hasStandard ? <li><i className="key-expected" aria-hidden="true" />Expected Hours</li> : null}
+            {upcoming ? <li><i className="key-upcoming" aria-hidden="true" />Upcoming</li> : null}
+            {missing ? <li><i className="key-none" aria-hidden="true" />Not Reported</li> : null}
           </Legend>
         ) : null}
         <details className="chart-table">
           <summary>View as Table</summary>
           <div className="table-wrap">
             <table className="data data-compact">
-              <thead><tr><th scope="col">Date</th>{series.map((s) => <th key={s.name} scope="col" className="right">{s.name}</th>)}</tr></thead>
+              <thead><tr><th scope="col">Date</th>{series.map((s) => <th key={s.name} scope="col" className="right">{s.name}</th>)}{hasStandard ? <th scope="col" className="right">Expected Hours</th> : null}</tr></thead>
               <tbody>
                 {columns.map((column) => (
                   <tr key={column.key}>
                     <th scope="row">{column.title}</th>
-                    {column.values === null ? <td colSpan={series.length} className="right muted">{column.empty ?? "No value"}</td> : column.values.map((v, i) => <td key={series[i].name} className="right">{format(v)}</td>)}
+                    {column.upcoming || column.values === null ? <td colSpan={series.length} className="right muted">{column.upcoming ? "Upcoming" : (column.empty ?? "No value")}</td> : column.values.map((v, i) => <td key={series[i].name} className="right">{format(v)}</td>)}
+                    {hasStandard ? <td className="right muted">{column.standard ? format(column.standard) : "None"}</td> : null}
                   </tr>
                 ))}
               </tbody>

@@ -1,4 +1,5 @@
 /* Leave: the Other Entries list, the leave form, the Daily Log card and the details window. */
+.leave-details + .leave-details { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
 .other-entries { display: grid; gap: 6px; }
 .other-entry { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .other-entry:hover { border-color: var(--border-strong); background: var(--subtle); }

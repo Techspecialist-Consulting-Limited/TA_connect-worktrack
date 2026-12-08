@@ -22,7 +22,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
       ) : null}
       {activity.outcome || activity.location ? (
         <dl>
-          {activity.outcome ? (<div><dt>Outcome or Next Steps</dt><dd>{activity.outcome}</dd></div>) : null}
+          {activity.outcome ? (<div><dt>Outcome / Next Steps</dt><dd>{activity.outcome}</dd></div>) : null}
           {activity.location ? (<div><dt>Work Location</dt><dd>{LOCATION_LABELS[activity.location]}</dd></div>) : null}
         </dl>
       ) : null}
@@ -95,7 +95,7 @@ export function ActivityList({ activities, colours, onEdit, onDelete, expanded, 
     <div className={onEdit ? "activities has-menu" : "activities"}>
       {headings ? (
         <div className="activity-headings" aria-hidden="true">
-          <span>Work Entry</span>
+          <span>Activity</span>
           <span>Status</span>
           <span className="activity-hours">Hours</span>
           <span>Files</span>

@@ -15,12 +15,18 @@ export function PageHeader({ title, context, actions }: { title: React.ReactNode
   );
 }
 
-export function Metrics({ children, columns, className }: { children: React.ReactNode; columns: 3 | 4 | 5 | 6; className?: string }) {
-  return <dl className={["metrics", `metrics-${columns}`, className].filter(Boolean).join(" ")}>{children}</dl>;
+/**
+ * A row of summary cards. `columns` is for a fixed set; without it the cards take the room they
+ * need and reflow, so a hidden card leaves no gap and a lone card is not stretched.
+ */
+export function Metrics({ children, columns, className }: { children: React.ReactNode; columns?: 3 | 4 | 5 | 6; className?: string }) {
+  return <dl className={["metrics", columns ? `metrics-${columns}` : "metrics-fit", className].filter(Boolean).join(" ")}>{children}</dl>;
 }
 
-export function MetricCard({ label, value, unit, note, meter, tone, trend, hint, href }: {
+export function MetricCard({ label, value, unit, note, meter, tone, trend, hint, href, onSelect }: {
   label: string;
+  /** In a client component: opens the breakdown without changing the address. */
+  onSelect?: () => void;
   /** Where the figure's breakdown opens. The whole card is the link. */
   href?: string;
   /** How the figure is worked out, shown in a tooltip beside the label. */
@@ -36,8 +42,8 @@ export function MetricCard({ label, value, unit, note, meter, tone, trend, hint,
   trend?: React.ReactNode;
 }) {
   return (
-    <div className={[tone ? `metric metric-${tone}` : "metric", href ? "metric-has-link" : ""].join(" ").trim()}>
-      <dt>{href ? <Link className="metric-link" href={href} scroll={false}>{label}</Link> : label}{hint ? <InfoTip label={label}>{hint}</InfoTip> : null}</dt>
+    <div className={[tone ? `metric metric-${tone}` : "metric", href || onSelect ? "metric-has-link" : ""].join(" ").trim()}>
+      <dt>{href ? <Link className="metric-link" href={href} scroll={false}>{label}</Link> : onSelect ? <button type="button" className="metric-link" aria-haspopup="dialog" onClick={onSelect}>{label}</button> : label}{hint ? <InfoTip label={label}>{hint}</InfoTip> : null}</dt>
       <dd className="metric-value">
         {value}
         {unit && value !== "N/A" ? <small>{unit}</small> : null}

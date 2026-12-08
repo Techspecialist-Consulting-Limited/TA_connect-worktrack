@@ -108,20 +108,22 @@ test("on the overview, someone on leave is on leave, not awaiting a report", () 
 test("a person's day of leave is said so, and their week counts only the days due", () => {
   const leave = leaveDays([{ userId: "a", startDate: "2026-11-18", endDate: "2026-11-19" }]).get("a");
   const day = drillFor([], "day", "2026-11-18", DEFAULT_SCHEDULE, "2026-12-02", leave);
-  assert.equal(day.headlines[0].text, "On Leave");
+  assert.equal(day.days[0].state, "leave");
   assert.equal(day.total.leave, 510);
   const week = drillFor([act("a", "2026-11-16", 510), act("a", "2026-11-17", 510), act("a", "2026-11-20", 360)], "week", "2026-11-18", DEFAULT_SCHEDULE, "2026-12-02", leave);
   assert.equal(week.daysExpected, 3);
   assert.equal(week.daysReported, 3);
   assert.deepEqual(week.missingDates, []);
-  assert.ok(week.headlines.some((h) => h.label === "On Leave"));
+  assert.equal(week.total.leave, 1020);
+  assert.equal(week.total.unreported, 0);
 });
 
 test("the forecast leaves out future leave from the capacity still to come", () => {
-  const records = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09"].map((d) => act("a", d, 480));
-  const base: Input = { people: [{ id: "a", fullName: "A", department: null }], records, programmes: [], schedule: DEFAULT_SCHEDULE, today: "2026-11-10" };
+  const ids = ["a", "b", "c", "d"];
+  const records = ids.flatMap((id) => ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09"].map((d) => act(id, d, 480)));
+  const base: Input = { people: ids.map((id) => ({ id, fullName: id, department: null })), records, programmes: [], schedule: DEFAULT_SCHEDULE, today: "2026-11-10" };
   const plain = forecast(base);
-  const away = forecast({ ...base, leave: leaveDays([{ userId: "a", startDate: "2026-11-23", endDate: "2026-11-27" }]) });
+  const away = forecast({ ...base, leave: leaveDays(ids.map((userId) => ({ userId, startDate: "2026-11-23", endDate: "2026-11-27" }))) });
   assert.ok(plain.available && away.available);
   if (plain.available && away.available) assert.ok(Math.abs(plain.projected - away.projected - 5 * away.dailyRate) < 1e-6);
 });

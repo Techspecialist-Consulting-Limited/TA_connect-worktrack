@@ -71,7 +71,7 @@
   .page-day { height: calc(100dvh - 64px); grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding-top: 18px; padding-bottom: 18px; overflow: hidden; }
   .day-grid { min-height: 0; align-items: stretch; }
   .day-form { min-height: 0; overflow-y: auto; }
-  .day-list { display: flex; flex-direction: column; min-height: 0; }
+  .day-list { display: flex; flex-direction: column; align-self: start; min-height: 0; max-height: 100%; }
   .day-list-scroll { overflow-y: auto; }
 }
 @media (max-width: 1099px) {

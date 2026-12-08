@@ -1,35 +1,25 @@
 /**
- * The shared report: the same cards for a supervisor's team, a team opened by an executive, and
- * the whole organisation. Each card answers one question at a glance; its detail opens in a
- * window over the page ("detail" in the address), so the page itself stays short.
+ * The shared analytics: the same panels for a supervisor's team, the organisation and a team
+ * opened by an executive. A panel with nothing to show is not drawn; supporting records open in
+ * a window over the page ("detail" in the address).
  */
-import { CalendarClock, ChartPie, ChevronRight, ClockAlert, OctagonAlert } from "lucide-react";
+import { CalendarClock, ChevronRight, OctagonAlert, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import { hours, hoursValue, mediumDate, monthName, percent, plural } from "@/lib/format";
-import { COMPARISONS, type Comparison as Metric } from "@/lib/reporting/teams";
+import { hours, mediumDate, monthName, percent, shortDate } from "@/lib/format";
+import { overviewRows } from "@/lib/reporting/overview";
 import type { ReportFigures } from "@/lib/reporting/report";
-import type { Grain } from "@/lib/reporting/analytics";
+import type { Bucket, Grain, Input } from "@/lib/reporting/analytics";
+import { COMPARISONS, comparisonsFor, type Comparison as Metric } from "@/lib/reporting/teams";
 import { BarList, ColumnChart, StatusBar, STATUS_SERIES, type Column } from "../analytics/Charts";
-import { bucketTitle, Comparison, hourAxis, share } from "../analytics/parts";
+import { bucketTitle, hourAxis, share } from "../analytics/parts";
 import { InfoTip } from "../ui/InfoTip";
-import { MetricCard, Metrics, Panel } from "../ui/Page";
+import { Panel } from "../ui/Page";
 import { CompareSelect } from "./CompareSelect";
-import { StaffContributions } from "./StaffContributions";
 import "./reports.css";
 
 export type LinkTo = (changes: Record<string, string | null>) => string;
 
 const tick = (key: string, grain: Grain) => (grain === "month" ? monthName(key).slice(0, 3) : grain === "week" ? mediumDate(key).replace(/ \d{4}$/, "") : String(Number(key.slice(8))));
-
-/** Where each kind of insight's records are: the detail that shows them. */
-export function insightDetail(id: string, programmeId?: string): string {
-  if (id.startsWith("gaps")) return "coverage";
-  if (id.startsWith("blocker")) return "challenges";
-  if (id.startsWith("overtime")) return "overtime";
-  return programmeId ? `programme-${programmeId}` : "programmes";
-}
-
-const INSIGHT_ICON = { Reporting: CalendarClock, Blocker: OctagonAlert, "Programme effort": ChartPie, Overtime: ClockAlert } as const;
 
 function CardHead({ title, hint, href, label = "View Details" }: { title: string; hint?: string; href?: string; label?: string }) {
   return (
@@ -40,299 +30,241 @@ function CardHead({ title, hint, href, label = "View Details" }: { title: string
   );
 }
 
-/** The six figures that lead every report, each with the earlier period beside it. */
-export function ReportMetrics({ figures, link, includesToday, programme }: { figures: ReportFigures; link: LinkTo; includesToday: boolean; programme: boolean }) {
-  const { now, before } = figures;
-  const na = programme ? "Not applicable to a programme filter" : undefined;
+/** Said once, above the analysis, when too few reports are in to read the totals as work done. */
+export function DataNote({ figures }: { figures: ReportFigures }) {
+  if (!figures.limited || !figures.reporting) return null;
   return (
-    <Metrics columns={6} className="report-metrics">
-      <MetricCard
-        tone="accent"
-        label="Reporting Coverage"
-        href={link({ detail: "coverage" })}
-        hint="Working days with a work report, as a share of the scheduled working days of the staff in view. Leave, weekends and days still to come are not counted. Worked out over every person-day together, not as an average of percentages."
-        value={now.dayCoverage === null ? "N/A" : `${Math.round(now.dayCoverage * 100)}%`}
-        note={na ?? (now.scheduledDays ? <>{now.scheduledDays - (now.missingReports ?? 0)} of {plural(now.scheduledDays ?? 0, "working day")}<br /><Comparison now={now.dayCoverage} before={before.dayCoverage} kind="points" /></> : "No completed working days yet")}
-      />
-      <MetricCard
-        label="Total Hours Worked"
-        href={link({ detail: "hours" })}
-        hint="All hours in work reports for the period. Leave is never counted as hours worked."
-        value={hoursValue(now.minutes)}
-        unit="h"
-        note={<><span>Staff Reporting: {now.staffWithRecords} of {now.staff}</span><br /><Comparison now={now.minutes} before={before.minutes} /></>}
-      />
-      <MetricCard
-        tone={now.unreported ? "warn" : undefined}
-        label="Outstanding Hours"
-        href={link({ detail: "coverage" })}
-        hint="Scheduled hours not yet covered by work reports, worked out for each person and each working day, then added up. Extra hours on one day never cancel a gap on another. Leave and days still to come are excluded."
-        value={now.unreported === null ? "N/A" : hoursValue(now.unreported)}
-        unit="h"
-        note={na ?? (<>{includesToday ? "Up to yesterday. Today not included" : `${plural(now.missingReports ?? 0, "day")} with no work report`}<br /><Comparison now={now.unreported} before={before.unreported} /></>)}
-      />
-      <MetricCard
-        label="Work Entries"
-        href={link({ detail: "activities" })}
-        hint="Work entries reported in the period. A status describes one work entry, not the progress of a programme."
-        value={now.activities.toLocaleString("en-GB")}
-        note={<><span>Completed: {now.completed}. Blocked: {now.blocked}</span><br /><Comparison now={now.activities} before={before.activities} /></>}
-      />
-      <MetricCard
-        label="Overtime Hours"
-        href={link({ detail: "overtime" })}
-        hint="Hours worked beyond each person’s scheduled day, worked out day by day. A reporting figure, not a pay entitlement."
-        value={now.overtime === null ? "N/A" : hoursValue(now.overtime)}
-        unit="h"
-        note={na ?? (<>{now.overtimeShare === null ? "No hours worked" : `${share(now.overtimeShare)} of hours worked`}<br /><Comparison now={now.overtime} before={before.overtime} /></>)}
-      />
-      <MetricCard
-        label="Leave Hours"
-        href={link({ detail: "leave" })}
-        hint="Scheduled hours covered by recorded leave on days already over. Leave is excluded from outstanding hours and reporting coverage."
-        value={now.leave === null ? "N/A" : hoursValue(now.leave)}
-        unit="h"
-        note={na ?? `Leave Days: ${now.leaveDays ?? 0}`}
-      />
-    </Metrics>
+    <p className="data-note">
+      <strong>Limited reporting data.</strong> {figures.reporting.received} of {figures.reporting.expected} expected reports received, so hours and patterns describe reported work only.
+    </p>
   );
 }
 
-/** Teams side by side on one measure, chosen from a list. Each team opens its report. */
-export function TeamComparison({ figures, metric, link }: { figures: ReportFigures; metric: Metric; link: LinkTo }) {
-  const chosen = COMPARISONS[metric];
+interface Row {
+  id: string;
+  title: string;
+  text: string;
+  href: string;
+  tone: "warn" | "blocked" | "plain";
+  icon: React.ReactNode;
+}
+
+function Rows({ title, items, action }: { title: string; items: Row[]; action: string }) {
+  if (!items.length) return null;
+  return (
+    <Panel className="report-card" title={title}>
+      <ul className="attention">
+        {items.map((item) => (
+          <li key={item.id}>
+            <Link href={item.href} scroll={false}>
+              <span className={`attention-icon attention-${item.tone}`} aria-hidden="true">{item.icon}</span>
+              <span className="attention-text"><strong>{item.title}</strong><span>{item.text}</span></span>
+              <span className="attention-action">{action}</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+export function Attention({ figures, link }: { figures: ReportFigures; link: LinkTo }) {
+  return (
+    <Rows title="Requires Attention" action="View Records" items={figures.attention.map((a) => ({
+      id: a.id,
+      title: a.title,
+      text: a.text,
+      href: link({ detail: a.detail }),
+      tone: a.id === "blocked" ? "blocked" : "warn",
+      icon: a.id === "blocked" ? <OctagonAlert size={17} /> : <CalendarClock size={17} />,
+    }))} />
+  );
+}
+
+export function Insights({ figures, link }: { figures: ReportFigures; link: LinkTo }) {
+  return (
+    <Rows title="Management Insights" action="View Details" items={figures.insights.map((i) => ({
+      id: i.id,
+      title: i.title,
+      text: i.text,
+      href: link({ detail: i.detail }),
+      tone: "plain",
+      icon: <TrendingUp size={17} />,
+    }))} />
+  );
+}
+
+/** Teams side by side on one measure and one scale. Each team opens its summary. */
+export function TeamComparison({ figures, metric, link }: { figures: ReportFigures; metric: string; link: LinkTo }) {
+  const options = comparisonsFor(figures.teams);
+  if (!figures.teams.length || !options.length) return null;
+  const key: Metric = options.includes(metric as Metric) ? (metric as Metric) : options[0];
+  const chosen = COMPARISONS[key];
   const rows = figures.teams
     .map((t) => ({ t, value: chosen.value(t) }))
     .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.t.team.name.localeCompare(b.t.team.name));
-  const top = Math.max(...rows.map((r) => r.value ?? 0), chosen.unit === "percent" ? 1 : 0);
-  const show = (v: number | null) => (v === null ? "N/A" : chosen.unit === "hours" ? hours(v) : chosen.unit === "percent" ? share(v) : v.toLocaleString("en-GB"));
+  const top = chosen.unit === "percent" ? 1 : Math.max(...rows.map((r) => r.value ?? 0), 0);
+  const show = (v: number | null) => (v === null ? "N/A" : chosen.unit === "hours" ? hours(Math.round(v)) : chosen.unit === "percent" ? share(v) : v.toLocaleString("en-GB"));
   return (
     <Panel
-      className="report-card team-comparison span-2"
-      title={<>Team Comparison<InfoTip label="Team Comparison">Teams differ in size. Average Hours per Team Member and Reporting Coverage allow a fair comparison; totals grow with the number of people.</InfoTip></>}
-      actions={<CompareSelect value={metric} />}
+      className="report-card team-comparison"
+      title={<>Team Comparison<InfoTip label="Team Comparison">Teams differ in size: Reporting Rate and Average Hours per Staff Member allow a fair comparison. Hours describe reported time, not performance.</InfoTip></>}
+      actions={<CompareSelect value={key} options={options} />}
     >
       <div className="panel-body">
         <BarList
-          wide
           rows={rows.map(({ t, value }) => ({
             key: t.team.id,
             label: t.team.name,
             share: value === null || !top ? null : value / top,
-            value: <strong>{show(value)}</strong>,
-            note: `Team Members: ${t.members}${t.team.supervisor ? `. Supervisor: ${t.team.supervisor.fullName}` : ""}`,
+            value: <><strong>{show(value)}</strong>{key === "rate" && t.reporting ? `${t.reporting.received} of ${t.reporting.expected} reports` : `${t.members} staff`}</>,
             href: link({ report: t.team.id }),
           }))}
-          empty="No teams in view"
         />
       </div>
     </Panel>
   );
 }
 
-const INSIGHT_KIND = { Reporting: "Reporting", Blocker: "Blocked Work", "Programme effort": "Programme Effort", Overtime: "Overtime" } as const;
-
-/** Up to four observations from fixed rules, as cards under the figures. Each opens its evidence. */
-export function ReportInsights({ figures, link, title }: { figures: ReportFigures; link: LinkTo; title: string }) {
-  const items = figures.insights.slice(0, 4);
-  const sameRange = figures.insightRange.from === figures.trendRange.from;
+export function ProgrammeHours({ figures, link, colours }: { figures: ReportFigures; link: LinkTo; colours: Record<string, string> }) {
+  const total = figures.programmes.reduce((sum, p) => sum + p.minutes, 0);
+  if (!total) return null;
   return (
-    <section className="insight-section" aria-labelledby="insight-heading">
-      <div className="insight-head">
-        <h2 id="insight-heading">{title}</h2>
-        {sameRange ? null : <span className="muted small">Past 4 weeks</span>}
+    <Panel className="report-card">
+      <CardHead title="Hours Worked by Programme" hint="Hours reported on each programme and its share of all hours reported. Hours do not measure a programme’s progress." href={link({ detail: "programmes" })} label="View All" />
+      <div className="panel-body">
+        <BarList
+          rows={figures.programmes.slice(0, 6).map((p) => ({
+            key: p.programme.id,
+            label: p.programme.shortName,
+            colour: colours[p.programme.id],
+            share: p.share,
+            value: <><strong>{hours(p.minutes)}</strong>{percent(p.minutes, total)}</>,
+            href: link({ detail: `programme-${p.programme.id}` }),
+          }))}
+        />
       </div>
-      {items.length ? (
-        <ul className="insight-cards">
-          {items.map((item) => {
-            const Icon = INSIGHT_ICON[item.category];
-            const tone = item.category === "Blocker" ? "blocked" : item.category === "Reporting" ? "warn" : "plain";
-            return (
-              <li key={item.id}>
-                <Link className={`insight-card insight-${tone}`} href={link({ attention: item.id })} scroll={false}>
-                  <span className="insight-kind"><span className={`attention-icon attention-${tone}`}><Icon size={16} aria-hidden="true" /></span>{INSIGHT_KIND[item.category]}</span>
-                  <strong className="insight-title">{item.title}</strong>
-                  <span className="insight-evidence">{item.evidence}</span>
-                  <span className="insight-more">View Evidence<ChevronRight size={15} aria-hidden="true" /></span>
-                </Link>
-              </li>
-            );
-          })}
+    </Panel>
+  );
+}
+
+const TREND_TITLE: Record<Grain, string> = { day: "Hours Worked by Day", week: "Hours Worked by Week", month: "Hours Worked by Month" };
+
+export function HoursTrend({ figures, link, programme, today }: { figures: ReportFigures; link: LinkTo; programme: boolean; today: string }) {
+  if (figures.day || !figures.now.minutes) return null;
+  const column = (b: Bucket): Column => {
+    const upcoming = b.from > today;
+    const notes = programme || upcoming ? "" : [b.missing ? `${b.missing} missing reports` : "", b.outstanding ? `${hours(b.outstanding)} outstanding` : ""].filter(Boolean).join(", ");
+    return {
+      key: b.key,
+      tick: tick(b.key, figures.grain),
+      title: bucketTitle(b, figures.grain),
+      upcoming,
+      values: upcoming || (!b.minutes && b.missing) ? null : programme ? [b.minutes] : [b.regular, b.overtime],
+      empty: "Not Reported",
+      standard: programme ? undefined : b.expected || undefined,
+      note: notes || undefined,
+      href: upcoming ? undefined : link({ detail: `hours-${b.from}-${b.to}` }),
+    };
+  };
+  return (
+    <Panel className="report-card">
+      <CardHead title={TREND_TITLE[figures.grain]} hint={programme ? "Hours reported on the chosen programme." : "Regular hours and overtime reported, against the scheduled hours of the staff in view, less leave."} href={link({ detail: "hours" })} />
+      <div className="panel-body">
+        <ColumnChart
+          columns={figures.chart.map(column)}
+          series={programme ? [{ name: "Hours Worked", colour: "var(--accent)" }] : [{ name: "Regular Hours", colour: "var(--accent)" }, { name: "Overtime", colour: "var(--warn)" }]}
+          format={hours}
+          axis={hourAxis}
+          unit={60}
+          label={TREND_TITLE[figures.grain]}
+        />
+      </div>
+    </Panel>
+  );
+}
+
+/** A single day has no trend: who the hours came from instead. */
+export function DayHours({ input, date, link }: { input: Input; date: string; link: LinkTo }) {
+  const people = input.people.map((p) => ({ ...p, jobTitle: "", departmentId: p.departmentId ?? null, avatarUrl: null }));
+  const rows = overviewRows(people, input.records, date, input.schedule, input.programmeId ?? "", input.leave, input.today)
+    .sort((a, b) => b.minutes - a.minutes || a.person.fullName.localeCompare(b.person.fullName));
+  if (!rows.some((r) => r.minutes)) return null;
+  const top = Math.max(...rows.map((r) => Math.max(r.minutes, r.reporting.expected)), 1);
+  return (
+    <Panel className="report-card">
+      <CardHead title="Hours Worked by Staff Member" />
+      <div className="panel-body">
+        <BarList
+          rows={rows.map((r) => ({
+            key: r.person.id,
+            label: r.person.fullName,
+            share: r.minutes / top,
+            value: r.minutes ? <strong>{hours(r.minutes)}</strong> : r.status === "leave" ? "On Leave" : !r.reporting.expected ? "Non-working day" : date < input.today ? "Not Reported" : "Awaiting Report",
+            href: link({ person: r.person.id }),
+          }))}
+        />
+      </div>
+    </Panel>
+  );
+}
+
+export function ActivityStatus({ figures, link }: { figures: ReportFigures; link: LinkTo }) {
+  const { now } = figures;
+  const total = now.completed + now.inProgress + now.blocked;
+  if (!total) return null;
+  const parts = (["completed", "in_progress", "blocked"] as const)
+    .map((key, i) => ({ key, series: STATUS_SERIES[i], count: [now.completed, now.inProgress, now.blocked][i] }))
+    .filter((p) => p.count);
+  return (
+    <Panel className="report-card">
+      <CardHead title="Activity Status" hint="Reported activities by status. A status describes one activity, not the progress of a programme or a person’s performance." href={link({ detail: "activities" })} label="View Records" />
+      <div className="panel-body status-card">
+        <StatusBar counts={now} label="Activity Status" />
+        <ul className="status-inline">
+          {parts.map((p) => (
+            <li key={p.key}>
+              <Link href={link({ detail: `status-${p.key}` })} scroll={false}>
+                <i style={{ background: p.series.colour }} aria-hidden="true" />
+                {p.series.name} <strong className="num">{p.count}</strong> <span className="muted num">{percent(p.count, total)}</span>
+              </Link>
+            </li>
+          ))}
         </ul>
-      ) : (
-        <p className="insight-none">Nothing requires attention in this period.</p>
-      )}
+      </div>
+    </Panel>
+  );
+}
+
+/** The ways into the detail, each with its one figure. Those with nothing to show are left out. */
+export function FurtherAnalysis({ figures, link, programme }: { figures: ReportFigures; link: LinkTo; programme: boolean }) {
+  const { now, before, reporting, projection } = figures;
+  const entries = [
+    { detail: "staff", label: "Staff Contributions", value: `${figures.people.length} staff` },
+    now.activities ? { detail: "activities", label: "Activity Records", value: now.activities.toLocaleString("en-GB") } : null,
+    reporting?.expected ? { detail: "coverage", label: "Reporting Details", value: `${reporting.received} of ${reporting.expected} reports` } : null,
+    now.overtime ? { detail: "overtime", label: "Overtime Analysis", value: hours(now.overtime) } : null,
+    figures.leave.length ? { detail: "leave", label: "Leave Analysis", value: `${figures.leave.length} staff` } : null,
+    { detail: "forecast", label: "Forecast Working Hours", value: projection.available ? `${monthName(figures.month)}: about ${hours(Math.round(projection.projected / 60) * 60)}` : "No estimate yet" },
+    !programme && before.minutes ? { detail: "history", label: "Historical Comparison", value: figures.comparable ? "With the earlier period" : "Periods not like for like" } : null,
+  ].filter((e) => e !== null);
+  return (
+    <section className="further" aria-labelledby="further-heading">
+      <h2 id="further-heading">Further Analysis</h2>
+      <ul>
+        {entries.map((e) => (
+          <li key={e.detail}>
+            <Link href={link({ detail: e.detail })} scroll={false}>
+              <span><strong>{e.label}</strong><span>{e.value}</span></span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
-/**
- * The analytical cards under Requires Attention: who did the work and where it went first, then
- * the team comparison (when given), reporting and challenges, the hours trend, and workload last.
- */
-export function ReportCards({ figures, link, colours, programme, comparison, members }: { figures: ReportFigures; link: LinkTo; colours: Record<string, string>; programme: boolean; comparison?: React.ReactNode;
-  /** In a team's report: its members, on a switch that shares the Staff Contributions card. */
-  members?: { content: React.ReactNode; showing: boolean };
-}) {
-  const { now, hours: buckets, grain, programmes, people, blockers, projection } = figures;
-  const columns: Column[] = buckets.map((b) => ({
-    key: b.key,
-    tick: tick(b.key, grain),
-    title: bucketTitle(b, grain),
-    values: programme ? [b.minutes] : [b.regular, b.overtime],
-    standard: programme ? undefined : b.expected || undefined,
-    href: link({ detail: `hours-${b.from}-${b.to}` }),
-  }));
-  const total = programmes.reduce((sum, p) => sum + p.minutes, 0);
-  const overtimePeople = people.filter((p) => p.overtime).sort((a, b) => b.overtime - a.overtime).slice(0, 5);
-  const most = Math.max(...overtimePeople.map((p) => p.overtime), 1);
-  const statusTotal = now.completed + now.inProgress + now.blocked;
-
-  return (
-    <div className="report-grid">
-      {members ? (
-        <Panel className="report-card span-2">
-          <div className="panel-head">
-            <h2 className="sr-only">{members.showing ? "Team Members" : "Staff Contributions"}</h2>
-            <nav className="toggle card-switch" aria-label="Show">
-              <Link href={link({ show: null })} scroll={false} aria-current={members.showing ? undefined : "true"}>Staff Contributions</Link>
-              <Link href={link({ show: "members" })} scroll={false} aria-current={members.showing ? "true" : undefined}>Team Members</Link>
-            </nav>
-            {members.showing ? null : <Link className="card-link" href={link({ detail: "staff" })} scroll={false}>View All<ChevronRight size={15} aria-hidden="true" /></Link>}
-          </div>
-          {members.showing ? members.content : <StaffContributions people={people.slice(0, 8)} link={link} programme={programme} />}
-        </Panel>
-      ) : (
-        <Panel className="report-card span-2">
-          <CardHead title="Staff Contributions" hint="Work reported by each team member. Hours worked describe reported time; they are not a measure of productivity." href={link({ detail: "staff" })} label="View All" />
-          <StaffContributions people={people.slice(0, 8)} link={link} programme={programme} />
-        </Panel>
-      )}
-
-      <Panel className="report-card">
-        <CardHead title="Programme Allocation" hint="Hours worked on each programme as a share of all hours worked in the period. Contributors are the staff who reported work on it." href={link({ detail: "programmes" })} label="View All" />
-        <div className="panel-body">
-          <BarList
-            rows={programmes.slice(0, 6).map((p) => ({
-              key: p.programme.id,
-              label: p.programme.shortName,
-              colour: colours[p.programme.id],
-              share: p.share,
-              value: <><strong>{percent(p.minutes, total)}</strong> {hours(p.minutes)}</>,
-              note: plural(p.contributors, "contributor"),
-              href: link({ detail: `programme-${p.programme.id}` }),
-            }))}
-          />
-        </div>
-      </Panel>
-
-      <Panel className="report-card">
-        <CardHead title="Work Entry Status" hint="Reported work entries by status. A status describes one work entry, not the progress or success of a programme." href={link({ detail: "activities" })} label="View Work Entries" />
-        <div className="panel-body status-card">
-          <StatusBar counts={now} label="Work Entry Status" />
-          <ul className="status-rows">
-            {STATUS_SERIES.map((s, i) => {
-              const key = (["completed", "in_progress", "blocked"] as const)[i];
-              const count = [now.completed, now.inProgress, now.blocked][i];
-              return (
-                <li key={key}>
-                  <Link href={link({ detail: `status-${key}` })} scroll={false}>
-                    <i style={{ background: s.colour }} aria-hidden="true" />
-                    <span>{s.name}</span>
-                    <strong className="num">{count}</strong>
-                    <span className="muted num">{percent(count, statusTotal)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </Panel>
-
-      {comparison}
-
-      <Panel className="report-card">
-        <CardHead title="Reporting Coverage" hint="Scheduled working days with a work report. Leave and days still to come are excluded. This reflects reporting only, not attendance." href={link({ detail: "coverage" })} />
-        <div className="panel-body">
-          {programme ? <p className="muted">Not applicable to a programme filter: a programme has no scheduled hours of its own.</p> : (
-            <dl className="fact-list">
-              <div><dt>Expected Reporting Days</dt><dd className="num">{now.scheduledDays ?? 0}</dd></div>
-              <div><dt>Days With Work Reports</dt><dd className="num">{(now.scheduledDays ?? 0) - (now.missingReports ?? 0)}</dd></div>
-              <div><dt>No Work Report</dt><dd className="num">{now.missingReports ?? 0}</dd></div>
-              <div><dt>Outstanding Hours</dt><dd className="num">{hours(now.unreported ?? 0)}</dd></div>
-              <div><dt>Leave Days Excluded</dt><dd className="num">{now.leaveDays ?? 0}</dd></div>
-            </dl>
-          )}
-        </div>
-      </Panel>
-
-      <Panel className="report-card">
-        <CardHead title="Work Challenges" hint="Blockers reported on work entries, grouped where the same wording recurs. Causes are not inferred." href={link({ detail: "challenges" })} label="View Work Entries" />
-        <div className="panel-body">
-          {blockers.length ? (
-            <ul className="challenge-list">
-              {blockers.slice(0, 3).map((group, i) => (
-                <li key={i}>
-                  <Link href={link({ detail: `challenge-${i}` })} scroll={false}>
-                    <span className="challenge-text">“{group.text}”</span>
-                    <span className="muted small">{plural(group.count, "work entry", "work entries")}, {plural(group.people, "staff member")}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="muted">No blocked work entries in this period.</p>}
-        </div>
-      </Panel>
-
-      <Panel className="report-card span-2">
-        <CardHead title="Work Hours Trend" hint={programme ? "Hours worked on the chosen programme." : "Hours worked each day (or week), split into regular and overtime hours, against the scheduled hours of the staff in view, less leave."} href={link({ detail: "hours" })} />
-        <div className="panel-body">
-          <ColumnChart
-            columns={columns}
-            series={programme ? [{ name: "Hours Worked", colour: "var(--accent)" }] : [{ name: "Regular Hours", colour: "var(--accent)" }, { name: "Overtime Hours", colour: "var(--warn)" }]}
-            format={hours}
-            axis={hourAxis}
-            unit={60}
-            label="Work Hours Trend"
-          />
-        </div>
-      </Panel>
-
-      <Panel className="report-card">
-        <CardHead title="Overtime and Workload" hint="Hours beyond each person’s scheduled day. A sustained pattern may point to workload pressure; it does not measure productivity." href={link({ detail: "overtime" })} />
-        <div className="panel-body">
-          {programme ? <p className="muted">Not applicable to a programme filter.</p> : overtimePeople.length ? (
-            <BarList
-              rows={overtimePeople.map((p) => ({
-                key: p.person.id,
-                label: p.person.fullName,
-                share: p.overtime / most,
-                value: <strong>{hours(p.overtime)}</strong>,
-                href: link({ person: p.person.id }),
-              }))}
-            />
-          ) : <p className="muted">No overtime hours in this period.</p>}
-        </div>
-      </Panel>
-
-      <Panel className="report-card">
-        <CardHead title="Workload Forecast" hint="An estimate for the current month: hours worked so far, plus the average of completed working days for each working day still to come, less recorded future leave. Not a guaranteed outcome." href={link({ detail: "forecast" })} />
-        <div className="panel-body">
-          {projection.available ? (
-            <dl className="fact-list">
-              <div><dt>Hours Worked So Far</dt><dd className="num">{hours(projection.actual)}</dd></div>
-              <div><dt>Projected Hours, {monthName(figures.month)}</dt><dd className="num">{hours(Math.round(projection.projected))} <span className="estimate">Estimate</span></dd></div>
-              {projection.overtimeProjected !== null ? <div><dt>Projected Overtime Hours</dt><dd className="num">{hours(Math.round(projection.overtimeProjected))} <span className="estimate">Estimate</span></dd></div> : null}
-              <div><dt>Available Capacity, Rest of Month</dt><dd className="num">{hours(figures.capacity)}</dd></div>
-            </dl>
-          ) : (
-            <p className="muted">
-              Insufficient data for a reliable estimate of {monthName(figures.month)}.{" "}
-              {projection.reason === "days" ? `At least five completed working days are needed${projection.availableFrom ? `, from ${mediumDate(projection.availableFrom)}` : ""}.` : projection.reason === "coverage" ? "Reporting Coverage this month is below 60%." : ""}
-            </p>
-          )}
-        </div>
-      </Panel>
-    </div>
-  );
-}
+/** Dates named in a table cell, shortened where there are many. */
+export const dateList = (dates: string[], limit = 4) => `${dates.slice(0, limit).map(shortDate).join(", ")}${dates.length > limit ? ` and ${dates.length - limit} more` : ""}`;

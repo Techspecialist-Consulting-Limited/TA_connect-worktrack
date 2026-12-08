@@ -1,26 +1,14 @@
 /**
- * One person's day, week or month for the drill-down: the totals, the pattern behind them and a
- * few plain sentences about what matters most. Everything comes from the same per-day figures as
- * the timesheet, so the numbers cannot disagree with it. The sentences follow fixed rules; they
- * state facts and do not judge anyone.
+ * One person's day, week or month for the drill-down: the totals and the pattern behind them.
+ * Everything comes from the same per-day figures as the timesheet, so they cannot disagree.
  */
 import { addDays, weekdayOf } from "../dates.ts";
-import { hours, shortDate } from "../format.ts";
 import type { Schedule } from "../schedule.ts";
 import type { Activity } from "../work-log.ts";
 import { sheetDays, monthDates, type SheetDay } from "./timesheet.ts";
 
 export type Tab = "day" | "week" | "month";
 export const TABS: Tab[] = ["day", "week", "month"];
-
-/** Where a headline leads: another day, or the activities behind it. */
-export interface Headline {
-  /** The metric's name, e.g. "Top Programme". */
-  label: string;
-  /** Its value, e.g. "EMBRACE, 61% of hours worked". */
-  text: string;
-  to?: { day?: string; programme?: string; status?: "completed" | "in_progress" | "blocked" };
-}
 
 export interface Drill {
   tab: Tab;
@@ -36,7 +24,6 @@ export interface Drill {
   blocked: Activity[];
   activities: Activity[];
   blockedDates: Set<string>;
-  headlines: Headline[];
 }
 
 /** Monday to Sunday of the week holding a date. */
@@ -48,11 +35,6 @@ export function weekOf(date: string): string[] {
 export const datesFor = (tab: Tab, date: string): string[] => (tab === "day" ? [date] : tab === "week" ? weekOf(date) : monthDates(date.slice(0, 7)));
 
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-function listDates(dates: string[]): string {
-  const shown = dates.slice(0, 4).map((d) => shortDate(d).replace(/^\w+ /, ""));
-  return dates.length > 4 ? `${shown.join(", ")} and ${dates.length - 4} more` : shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0];
-}
 
 export function drillFor(activities: Activity[], tab: Tab, date: string, schedule: Schedule, today: string, leave?: Set<string>): Drill {
   const dates = datesFor(tab, date);
@@ -92,45 +74,8 @@ export function drillFor(activities: Activity[], tab: Tab, date: string, schedul
     blocked,
     activities: inRange.sort((a, b) => a.workDate.localeCompare(b.workDate)),
     blockedDates: new Set(blocked.map((a) => a.workDate)),
-    headlines: [],
   };
-  drill.headlines = headlines(drill, date);
   return drill;
-}
-
-/** The few facts worth reading first, most important first: gaps, blocked work, overtime, where the time went. */
-export function headlines(drill: Drill, date: string): Headline[] {
-  const found: Headline[] = [];
-  const { tab, total, missingDates, blocked, programmes } = drill;
-  if (tab === "day") {
-    const day = drill.days[0];
-    if (day.state === "leave") found.push({ label: "Reporting Status", text: "On Leave" });
-    else if (day.state === "missing") found.push({ label: "Reporting Status", text: "No Work Report" });
-    else if (day.state === "open") found.push({ label: "Reporting Status", text: "Not yet reported today" });
-    else if (day.state === "off" && !day.actual) found.push({ label: "Reporting Status", text: "Not a working day" });
-  } else if (missingDates.length) {
-    found.push({ label: "No Work Report", text: listDates(missingDates), to: { day: missingDates[0] } });
-  }
-  const leaveDates = tab === "day" ? [] : drill.days.filter((d) => d.leave).map((d) => d.date);
-  if (leaveDates.length) found.push({ label: "On Leave", text: listDates(leaveDates), to: { day: leaveDates[0] } });
-  if (blocked.length) {
-    const latest = [...blocked].sort((a, b) => b.workDate.localeCompare(a.workDate))[0];
-    found.push({ label: "Blocked Work Entries", text: `${blocked.length}${latest.blocker ? ` (latest: “${latest.blocker.replace(/\.$/, "")}”)` : ""}`, to: { status: "blocked" } });
-  }
-  // On a day, the overtime and the outstanding hours are the cards above, so they are not repeated.
-  if (tab !== "day" && total.overtime > 0) {
-    const worst = [...drill.days].sort((a, b) => b.overtime - a.overtime)[0];
-    found.push({ label: "Overtime Hours", text: `${hours(total.overtime)}${drill.days.filter((d) => d.overtime > 0).length > 1 ? `. Highest: ${shortDate(worst.date)}, ${hours(worst.overtime)}` : ` on ${shortDate(worst.date)}`}`, to: { day: worst.date } });
-  }
-  if (programmes.length && total.actual > 0) {
-    const top = programmes[0];
-    const share = Math.round((top.minutes / total.actual) * 100);
-    if (tab !== "day" && share >= 50 && programmes.length > 1) found.push({ label: "Top Programme", text: `${top.name}, ${share}% of hours worked`, to: { programme: top.id } });
-    else if (tab === "day" && programmes.length > 1) found.push({ label: "Top Programme", text: `${top.name}, ${hours(top.minutes)}`, to: { programme: top.id } });
-  }
-  if (!found.length && tab !== "day" && drill.daysExpected > 0) found.push({ label: "Reporting Coverage", text: "All working days reported" });
-  void date;
-  return found.slice(0, 3);
 }
 
 export const weekdayName = (date: string) => WEEKDAY_NAMES[weekdayOf(date)];

@@ -19,7 +19,7 @@ export function DayBar({ segments, standard, legend = true }: { segments: DaySeg
   const parts = segments.filter((s) => s.minutes > 0);
   const total = parts.reduce((sum, s) => sum + s.minutes, 0);
   const scale = Math.max(total, standard, 1);
-  const summary = `Hours Worked: ${hours(total)}${standard ? `, Scheduled: ${hours(standard)}` : ", not a working day"}${parts.length ? `: ${parts.map((s) => `${s.label} ${hours(s.minutes)}`).join(", ")}` : ""}`;
+  const summary = `Hours Worked: ${hours(total)}${standard ? ` of ${hours(standard)} expected` : ", non-working day"}${parts.length ? `: ${parts.map((s) => `${s.label} ${hours(s.minutes)}`).join(", ")}` : ""}`;
   return (
     <div className="daybar">
       <div className="daybar-track" role="img" aria-label={summary}>
@@ -29,7 +29,7 @@ export function DayBar({ segments, standard, legend = true }: { segments: DaySeg
           <i key={s.label} style={{ flexGrow: s.minutes, background: s.colour }} title={`${s.label}: ${hours(s.minutes)}`} />
         ))}
         {total < scale ? <span className="daybar-rest" style={{ flexGrow: scale - total }} /> : null}
-        {standard && total ? <b className="daybar-mark" style={{ left: `${(standard / scale) * 100}%` }} title={`Scheduled Hours: ${hours(standard)}`} /> : null}
+        {standard && total ? <b className="daybar-mark" style={{ left: `${(standard / scale) * 100}%` }} title={`Expected: ${hours(standard)}`} /> : null}
       </div>
       {legend && parts.length ? (
         <ul className="daybar-legend">

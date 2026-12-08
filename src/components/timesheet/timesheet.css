@@ -71,3 +71,10 @@
   .sheet-grid .sheet-total { min-width: 0; }
   .sheet-sign { margin-top: 24px; break-inside: avoid; }
 }
+
+/* The dates behind a figure */
+.date-hours li + li { border-top: 1px solid var(--border); }
+.date-hours li > * { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 11px 4px; border: 0; background: none; font: inherit; font-size: 14px; text-align: left; }
+.date-hours button { cursor: pointer; }
+.date-hours button:hover { background: #f8f7fe; }
+.date-hours-total { font-weight: 650; }

@@ -63,7 +63,7 @@ test("the week totals reconcile with the day figures", () => {
 test("working days without a report are counted and named", () => {
   const drill = drillFor([act("2026-11-16", 510)], "week", "2026-11-18", DEFAULT_SCHEDULE, "2026-12-02");
   assert.deepEqual(drill.missingDates, ["2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20"]);
-  assert.ok(drill.headlines.some((line) => line.label === "No Work Report"));
+  assert.equal(drill.total.unreported, 1890);
 });
 
 test("an open day with nothing yet is not counted as short", () => {
@@ -72,10 +72,10 @@ test("an open day with nothing yet is not counted as short", () => {
   assert.equal(drill.missingDates.length, 0);
 });
 
-test("blocked work is listed and mentioned", () => {
+test("blocked work is listed", () => {
   const drill = drillFor([act("2026-11-17", 510, "blocked")], "day", "2026-11-17", DEFAULT_SCHEDULE, "2026-12-02");
   assert.equal(drill.blocked.length, 1);
-  assert.ok(drill.headlines.some((line) => line.label === "Blocked Work Entries" && line.to?.status === "blocked"));
+  assert.equal(drill.statuses.blocked, 1);
 });
 
 test("a day's reporting state carries its hours and never counts leave or a day off", async () => {

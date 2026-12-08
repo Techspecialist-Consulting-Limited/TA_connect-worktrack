@@ -72,7 +72,7 @@ export function FileField({ files, onChange, onBusy, onUploaded, error, compact 
     let room = MAX_FILES_PER_RECORD - files.length - uploads.length;
     const queued: Pending[] = [];
     for (const file of Array.from(chosen)) {
-      const problem = fileProblem(file.name, file.size) ?? (room <= 0 ? `Up to ${MAX_FILES_PER_RECORD} files per work entry.` : null);
+      const problem = fileProblem(file.name, file.size) ?? (room <= 0 ? `Up to ${MAX_FILES_PER_RECORD} files per activity.` : null);
       if (problem) {
         setRefusal(problem);
         continue;

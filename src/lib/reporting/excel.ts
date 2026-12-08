@@ -1,4 +1,5 @@
 /** Excel files. Figures are the shared calculation's; totals are live formulas over them. */
+import { ORGANISATION } from "../organisation.ts";
 import ExcelJS from "exceljs";
 import { monthName } from "../format.ts";
 import type { Timesheet } from "./timesheet.ts";
@@ -29,7 +30,7 @@ export function timesheetWorkbook(sheetData: Timesheet, person: { fullName: stri
   const letter = (column: number) => sheet.getColumn(column).letter;
 
   sheet.mergeCells(1, 1, 1, totalColumn);
-  Object.assign(sheet.getCell("A1"), { value: "TAConnect Staff Monthly Timesheet" });
+  Object.assign(sheet.getCell("A1"), { value: ORGANISATION.timesheetTitle });
   sheet.getCell("A1").font = { bold: true, size: 15 };
   sheet.getCell("A1").alignment = { horizontal: "center" };
 
@@ -45,7 +46,7 @@ export function timesheetWorkbook(sheetData: Timesheet, person: { fullName: stri
   detail(6, "Reporting Month:", monthName(sheetData.month));
 
   const ROW = { day: 8, weekday: 9, regular: 10, overtime: 11, total: 12, leave: 13 };
-  const labels = { [ROW.day]: "Date", [ROW.weekday]: "", [ROW.regular]: "Regular Hours", [ROW.overtime]: "Overtime Hours", [ROW.total]: "Total Hours Worked", [ROW.leave]: "Leave" };
+  const labels = { [ROW.day]: "Date", [ROW.weekday]: "", [ROW.regular]: "Regular Hours", [ROW.overtime]: "Overtime", [ROW.total]: "Hours Worked", [ROW.leave]: "Leave" };
   for (const [row, label] of Object.entries(labels)) {
     const cell = sheet.getCell(Number(row), 1);
     cell.value = label;
@@ -109,7 +110,7 @@ export function timesheetWorkbook(sheetData: Timesheet, person: { fullName: stri
     sheet.getCell(row, 1).value = text;
     sheet.getCell(row, 1).font = { italic: true, size: 9, color: { argb: "FF55555E" } };
   };
-  note(15, "Grey: Weekend. Amber: No Work Report (a scheduled day without a work report; this reflects reporting only, not attendance). L: On Leave (the Leave total is the scheduled hours covered, not hours worked).");
+  note(15, "Grey: Weekend. Amber: Not Reported (a scheduled day without a work report; this reflects reporting only, not attendance). L: On Leave (the Leave total is the scheduled hours covered, not hours worked).");
 
   const sign = (row: number, label: string, column: number, width: number) => {
     sheet.mergeCells(row, column, row, column + width - 1);

@@ -1,5 +1,5 @@
 /*
- * TA Connect WorkTrack design system (refinement brief 0.4). Tokens and the shared pieces;
+ * WorkTrack design system (refinement brief 0.4). Tokens and the shared pieces;
  * overlays are in components/ui/overlays.css and each area keeps its own small sheet.
  * Muted text is a step darker than the brief's proposal so small text stays readable.
  */
@@ -126,6 +126,8 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .metrics-4 { --columns: 4; }
 .metrics-5 { --columns: 5; }
 .metrics-6 { --columns: 6; }
+.metrics-fit { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.metrics-fit:empty { display: none; }
 .metric { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 20px 18px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
 .metric dt { display: flex; align-items: center; gap: 7px; color: var(--secondary); font-size: 13px; font-weight: 550; }
 .infotip { position: relative; display: inline-flex; }
@@ -174,7 +176,7 @@ table.data { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .data tr.row-link:hover > *, .data tr.row-link:focus-within > * { background: #f8f7fe; }
 .data tfoot th, .data tfoot td { border-top: 1px solid var(--border-strong); border-bottom: 0; font-weight: 600; }
 .data-compact th, .data-compact td { padding: 7px 12px; font-size: 13px; }
-.sort { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .sort:hover { color: var(--text); }
 .sort svg { flex: none; opacity: 0.55; }
 th[aria-sort] .sort { color: var(--text); }
@@ -288,6 +290,9 @@ a.chip:hover { border-color: var(--accent); }
 .metric-has-link:hover { border-color: var(--border-strong); }
 .metric-has-link:has(.metric-link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .metric-link { color: inherit; text-decoration: none; }
+button.metric-link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 .metric-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .metric-link:focus-visible { outline: none; }
 .metric-has-link .infotip { position: relative; z-index: 1; }
+@media (max-width: 640px) { .metrics-fit { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); } }
+.metrics-compact.metrics-fit { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }

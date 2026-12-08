@@ -15,7 +15,7 @@ const OVERSIGHT = [
 ];
 export const NAVIGATION: Record<Role, { href: string; label: string }[]> = {
   staff: [
-    { href: "/", label: "My Records" },
+    { href: "/", label: "Daily Log" },
     { href: "/timesheet", label: "Timesheet" },
   ],
   executive: OVERSIGHT,

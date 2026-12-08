@@ -1,8 +1,9 @@
 "use client";
 
-import { Download, Printer } from "lucide-react";
+import { Download, FileSpreadsheet, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { MonthStepper } from "../ui/DatePicker";
+import { Menu } from "../ui/Menu";
 import { Select } from "../ui/Select";
 
 export function TimesheetControls({ path, month, thisMonth, staffId, people, download }: {
@@ -29,10 +30,14 @@ export function TimesheetControls({ path, month, thisMonth, staffId, people, dow
       ) : null}
       <MonthStepper month={month} thisMonth={thisMonth} onChange={(next) => go(next)} />
       {download ? (
-        <>
-          <button type="button" className="btn" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print or save PDF</button>
-          <a className="btn btn-primary" href={download}><Download size={16} aria-hidden="true" /> Download Excel</a>
-        </>
+        <Menu
+          label="Export"
+          text={<><Download size={16} aria-hidden="true" /> Export</>}
+          items={[
+            { label: "Export Excel", icon: <FileSpreadsheet size={15} aria-hidden="true" />, onSelect: () => window.location.assign(download) },
+            { label: "Print / Save PDF", icon: <Printer size={15} aria-hidden="true" />, onSelect: () => window.print() },
+          ]}
+        />
       ) : null}
     </>
   );

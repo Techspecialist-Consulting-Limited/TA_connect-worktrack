@@ -5,28 +5,28 @@ import "@/components/overview/overview-people.css";
 import "@/components/overview/overview.css";
 import "@/components/analytics/analytics.css";
 import "@/components/work/work.css";
+import "@/components/reports/reports.css";
 import { Layers, LAYER_KEYS } from "@/components/reports/Layers";
 import { dayStatuses, PERIOD_STATUSES, People, type PeopleSort } from "@/components/reports/People";
 import { PeriodControl } from "@/components/reports/PeriodControl";
-import { ReportMetrics } from "@/components/reports/Report";
+import { TeamMetrics } from "@/components/reports/TeamMetrics";
 import { sortTeams, TeamTable } from "@/components/reports/TeamTable";
 import { FilterBar, FilterSearch, FilterSelect } from "@/components/ui/FilterBar";
-import { MetricCard, Metrics, PageHeader, Panel } from "@/components/ui/Page";
+import { PageHeader, Panel } from "@/components/ui/Page";
 import { OVERSEERS } from "@/lib/auth/roles";
 import { requirePage } from "@/lib/auth/session";
 import { expectedMinutes } from "@/lib/calc";
-import { hoursValue } from "@/lib/format";
+import { plural } from "@/lib/format";
 import { one, queryValues, withQuery, type Query } from "@/lib/params";
 import { programmeColours } from "@/lib/programme-colours";
-import { overviewRows } from "@/lib/reporting/overview";
 import { reportFigures } from "@/lib/reporting/report";
 import { loadScope } from "@/lib/reporting/scope";
 import { teamFigures } from "@/lib/reporting/teams";
 
 export const metadata: Metadata = { title: "Overview" };
 
-const PEOPLE_SORTS = ["name", "activities", "hours", "status"] as const;
-const TEAM_SORTS = ["name", "members", "reporting", "hours", "outstanding"] as const;
+const PEOPLE_SORTS = ["name", "hours", "status", "outstanding"] as const;
+const TEAM_SORTS = ["name", "reporting", "rate", "hours", "outstanding"] as const;
 
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<Query> }) {
   const viewer = await requirePage(OVERSEERS);
@@ -53,12 +53,6 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       return [key, { href: withQuery(path, query, { sort: key, dir: next ? "desc" : "asc", ...Object.fromEntries(LAYER_KEYS.map((k) => [k, null])) }), direction: chosen ? (descending ? "descending" : "ascending") : null }];
     })) as Record<T, { href: string; direction: "ascending" | "descending" | null }>;
 
-  // The day's figures: who reported, who is on leave, who is still to report.
-  const dayRows = day ? overviewRows(scope.inTeam, scope.records.filter((r) => r.workDate === date), date, scope.schedule, "", scope.leave) : [];
-  const reporting = dayRows.filter((r) => r.activities.length).length;
-  const onLeave = dayRows.filter((r) => r.status === "leave").length;
-  const awaiting = dayRows.filter((r) => r.status === "missing").length;
-  const dayMinutes = dayRows.reduce((sum, r) => sum + r.minutes, 0);
   const toStaff = (status: string) => link({ list: supervising ? null : "staff", status, ...Object.fromEntries(LAYER_KEYS.map((k) => [k, null])) });
 
   const teamSort = TEAM_SORTS.find((s) => s === sortAsked) ?? null;
@@ -66,31 +60,26 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const teams = !supervising && list === "teams"
     ? sortTeams(
         teamFigures({ ...input, people: scope.inTeam }, scope.teams, range).filter((t) => !term || t.team.name.toLowerCase().includes(term) || Boolean(t.team.supervisor?.fullName.toLowerCase().includes(term))),
-        teamSort, descending, day)
+        teamSort, descending)
     : [];
   const peopleSort: PeopleSort | null = PEOPLE_SORTS.find((s) => s === sortAsked) ?? null;
   const status = one(query, "status");
   const filters = [one(query, "q"), status, supervising ? "" : one(query, "team")].filter(Boolean).length;
 
   const heading = supervising ? "Team Overview" : "Organisation Overview";
-  const context = <><strong>{scope.label}</strong>{supervising ? `. ${scope.team?.name ?? viewer.department ?? "Your Team"}` : ". All Teams"}{day && !scheduled ? ". Not a scheduled working day" : ""}</>;
+  const includesToday = range.from <= today && range.to >= today;
+  // The period is read from its control, so the heading names only who is in view.
+  const who = supervising
+    ? <><strong>{scope.team?.name ?? viewer.department ?? "Your Team"}</strong> · {plural(scope.inTeam.length, "team member")}</>
+    : scope.team ? <><strong>{scope.team.name}</strong> · {scope.inTeam.length} staff</>
+    : <><strong>{plural(scope.teams.length, "team")}</strong> · {scope.inTeam.length} staff</>;
+  const context = <>{who}{day && !scheduled ? " · Non-working day" : ""}{!day && includesToday && figures.now.unreported ? " · Reporting counts up to yesterday" : ""}</>;
 
   return (
     <div className="page page-wide page-overview">
       <PageHeader title={heading} context={context} actions={<PeriodControl period={period} anchor={scope.anchor} today={today} range={range} reset={LAYER_KEYS} />} />
 
-      {day ? (
-        <Metrics columns={supervising ? 5 : 6}>
-          {supervising ? null : <MetricCard label="Total Teams" value={scope.teams.length} note="Teams with staff" />}
-          <MetricCard label={supervising ? "Team Members" : "Total Staff"} value={scope.inTeam.length} note={supervising ? scope.team?.name : `Across ${scope.teams.length} teams`} />
-          <MetricCard tone="accent" label="Staff Reporting" href={toStaff("reported")} hint="Staff with a work report for the selected day." value={<>{reporting}<small> of {scope.inTeam.length}</small></>} note={scheduled ? `Expected to report: ${scope.inTeam.length - onLeave}` : "Not a scheduled working day"} />
-          <MetricCard label="On Leave" href={toStaff("leave")} hint="Staff with recorded leave on the selected day. They are never counted as awaiting a report." value={onLeave} />
-          <MetricCard tone={scheduled && awaiting ? "warn" : undefined} label={isToday ? "Awaiting Reports" : "Not Reported"} href={toStaff("missing")} hint={isToday ? "Scheduled staff, not on leave, who have not yet reported today. The working day is still in progress, so this is not overdue." : "Scheduled staff, not on leave, with no work report for the selected day. This reflects reporting only, not attendance."} value={scheduled ? awaiting : "N/A"} />
-          <MetricCard label="Hours Worked" href={link({ detail: "hours" })} hint="All hours in work reports for the selected day." value={hoursValue(dayMinutes)} unit="h" note={`Work Entries: ${dayRows.reduce((s, r) => s + r.activities.length, 0)}`} />
-        </Metrics>
-      ) : (
-        <ReportMetrics figures={figures} link={link} includesToday={range.from <= today && range.to >= today} programme={false} />
-      )}
+      <TeamMetrics figures={figures} date={day ? date : undefined} today={today} link={link} toStaff={day ? toStaff : undefined} />
 
       {supervising ? null : (
         <nav className="toggle list-switch" aria-label="Show">
@@ -104,7 +93,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           <FilterBar path={path} values={queryValues(query, ["period", "date", "list", "q", "sort", "dir"])} active={one(query, "q") ? 1 : 0} clear={["q"]} summary={`Teams: ${teams.length}`}>
             <FilterSearch name="q" label="Search Teams" placeholder="Team or supervisor" />
           </FilterBar>
-          <TeamTable rows={teams} day={day} scheduled={scheduled} href={(id) => link({ report: id })} sorting={sortLinks(TEAM_SORTS, teamSort, ["members", "reporting", "hours", "outstanding"])} />
+          <TeamTable rows={teams} day={day} href={(id) => link({ report: id })} leaveHref={(id) => link({ detail: `leave-${id}` })} sorting={sortLinks(TEAM_SORTS, teamSort, ["reporting", "rate", "hours", "outstanding"])} />
         </Panel>
       ) : (
         <Panel className="overview-panel" title={supervising ? "Team Members" : undefined}>
@@ -131,7 +120,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             showTeam={!supervising}
             sort={peopleSort}
             descending={descending}
-            sorting={sortLinks(PEOPLE_SORTS, peopleSort, ["activities", "hours"])}
+            leave={scope.leavePeriods}
+            sorting={sortLinks(PEOPLE_SORTS, peopleSort, ["hours", "outstanding"])}
             clear={<Link className="btn" href={withQuery(path, { period: one(query, "period"), date: one(query, "date"), list: one(query, "list") })}><Users size={16} aria-hidden="true" /> Clear Filters</Link>}
           />
         </Panel>

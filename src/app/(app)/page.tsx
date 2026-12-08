@@ -8,9 +8,9 @@ import { greeting, isDateKey, lagosHour, lagosToday } from "@/lib/dates";
 import { periodOn } from "@/lib/leave";
 import { programmeColours } from "@/lib/programme-colours";
 
-export const metadata: Metadata = { title: "My Records" };
+export const metadata: Metadata = { title: "Daily Log" };
 
-export default async function WorkTrackPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+export default async function DailyLogPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const viewer = await requirePage("staff");
   const today = lagosToday();
   const asked = (await searchParams).date ?? "";

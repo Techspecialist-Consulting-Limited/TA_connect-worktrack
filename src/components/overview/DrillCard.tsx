@@ -1,46 +1,49 @@
-import { ChevronLeft, ChevronRight, NotebookPen, X } from "lucide-react";
+import { CalendarOff, ChevronLeft, ChevronRight, NotebookPen, X } from "lucide-react";
 import Link from "next/link";
 import { addMonths } from "@/lib/calendar";
 import { addDays, longDate } from "@/lib/dates";
-import { hours, hoursValue, monthName, plural, shortDate } from "@/lib/format";
+import { hours, mediumDate, monthName, plural, shortDate } from "@/lib/format";
+import { leaveDays, leaveSpan, periodOn, type LeavePeriod } from "@/lib/leave";
 import { one, withQuery, type Query } from "@/lib/params";
-import { weekdayFigures, locationFigures, type Input } from "@/lib/reporting/analytics";
+import { locationFigures, weekdayFigures, type Input } from "@/lib/reporting/analytics";
+import { DETAIL_ORDER, visibleMetrics, type MetricKey } from "@/lib/reporting/metrics";
 import { datesFor, drillFor, TABS, weekdayName, type Drill, type Tab } from "@/lib/reporting/person";
 import type { Schedule } from "@/lib/schedule";
-import { leaveDays, type LeavePeriod } from "@/lib/leave";
 import { LOCATION_LABELS, STATUS_LABELS, type Activity, type Programme } from "@/lib/work-log";
 import { Avatar } from "../Avatar";
 import { BarList, ColumnChart, type Column } from "../analytics/Charts";
 import { hourAxis } from "../analytics/parts";
 import { Layer } from "../ui/Layer";
-import { EmptyState, Panel } from "../ui/Page";
-import { ActivityList } from "../work/ActivityList";
+import { EmptyState, MetricCard, Metrics, Panel } from "../ui/Page";
 import { MonthHeat, SplitBar } from "../ui/visuals";
+import { ActivityList } from "../work/ActivityList";
 import { FocusScroll } from "./FocusScroll";
-import { MiniColumns, MiniDots, MiniSplit, ViewCard } from "./Previews";
-import { Ticker } from "./Ticker";
+import { ProgrammeShares, ViewCard, WeekColumns } from "./Previews";
 
 const TAB_LABEL: Record<Tab, string> = { day: "Daily", week: "Weekly", month: "Monthly" };
 const PERIOD: Record<Tab, string> = { day: "day", week: "week", month: "month" };
 
 /** What a card can be narrowed to. Each lives in the address, so a narrowed view can be reloaded or shared. */
 const FOCUS = ["fp", "fs", "fl", "fw"] as const;
-/** How many activities a week or month shows before the rest is asked for. */
-const FIRST = 6;
+/** How many work entries a week or month shows before the rest are asked for. */
+const FIRST = 3;
+/** Fewer reported days than this say nothing reliable about a person's pattern of work. */
+const PATTERN_DAYS = 10;
+const ATTENTION = { blocked: 0, in_progress: 1, completed: 2 } as const;
 
-/** A chart that waits behind a small card: what it says in brief, its picture, and the chart itself. */
+/** A breakdown that waits behind a small card. */
 interface View {
   id: string;
   title: string;
-  lines: string[];
-  mini: React.ReactNode;
+  summary: string;
+  preview: React.ReactNode;
   body: React.ReactNode;
 }
 
 /**
- * The second layer: one person's day, week or month. It opens with the hours and a few plain
- * facts, then the activities. Charts wait below as small cards that open over this one, and
- * everything shown can be chosen: the activities narrow to exactly what was chosen.
+ * The second layer: one person's day, week or month. A day leads with its figures and its work.
+ * A week or month leads with figures and two pictures; the work entries are folded away until
+ * asked for. Everything chosen narrows the entries to exactly what was chosen.
  */
 export function DrillCard({ person, date, tab, activities, schedule, today, programmes, colours, path, query, close, editHref, leave = [], back, closeAll }: {
   /** The card beneath, for the Back button, and every entry of the stack, for Close All. */
@@ -59,14 +62,14 @@ export function DrillCard({ person, date, tab, activities, schedule, today, prog
   query: Query;
   /** The address entries this card adds, removed when it closes. */
   close: string[];
-  /** Where the person can change the day, shown only to them. */
+  /** Where the person can change the day, given only to the person whose work it is. */
   editHref?: string;
   /** The person's recorded leave. */
   leave?: LeavePeriod[];
 }) {
   const drill = drillFor(activities, tab, date, schedule, today, leaveDays(leave).get(person.id));
   const dates = datesFor(tab, date);
-  // Every move closes an open chart, so a choice made inside one is seen at once.
+  // Every move closes an open breakdown, so a choice made inside one is seen at once.
   const href = (changes: Record<string, string | null>) => withQuery(path, query, { view: null, ...changes });
   const cleared = { fp: null, fs: null, fl: null, fw: null, all: null };
   const here = (day: string, to: Tab = tab) => href({ day, tab: to, ...cleared });
@@ -76,7 +79,7 @@ export function DrillCard({ person, date, tab, activities, schedule, today, prog
   const toggle = (key: (typeof FOCUS)[number], value: string) => href({ [key]: focus[key] === value ? null : value, all: null });
   const narrowed = FOCUS.some((key) => focus[key]);
   const place = (a: Activity) => (a.location ? LOCATION_LABELS[a.location] : "Not specified");
-  const shown = drill.activities.filter((a) =>
+  const matching = drill.activities.filter((a) =>
     (!focus.fp || a.programmeId === focus.fp) && (!focus.fs || a.status === focus.fs) && (!focus.fl || place(a) === focus.fl) && (!focus.fw || weekdayName(a.workDate) === focus.fw));
   const chips = [
     focus.fp ? { key: "fp", text: drill.programmes.find((p) => p.id === focus.fp)?.name ?? "Programme" } : null,
@@ -84,47 +87,51 @@ export function DrillCard({ person, date, tab, activities, schedule, today, prog
     focus.fl ? { key: "fl", text: focus.fl } : null,
     focus.fw ? { key: "fw", text: `${focus.fw}s` } : null,
   ].filter((c): c is { key: (typeof FOCUS)[number]; text: string } => Boolean(c));
+  const everything = one(query, "all") === "1";
+  // Folded away, a week or month would show these first: blocked, then ongoing, then the latest.
+  const first = [...matching].sort((a, b) => ATTENTION[a.status] - ATTENTION[b.status] || b.workDate.localeCompare(a.workDate)).slice(0, FIRST);
 
   const stepFrom = tab === "day" ? addDays(date, -1) : tab === "week" ? addDays(dates[0], -7) : addMonths(date, -1);
   const stepTo = tab === "day" ? addDays(date, 1) : tab === "week" ? addDays(dates[0], 7) : addMonths(date, 1);
-  const stepToStarts = tab === "month" ? `${stepTo.slice(0, 7)}-01` : stepTo;
-  const canGoOn = stepToStarts <= today;
+  const canGoOn = (tab === "month" ? `${stepTo.slice(0, 7)}-01` : stepTo) <= today;
   const title = tab === "day" ? longDate(date) : tab === "week" ? `${shortDate(dates[0])} to ${shortDate(dates.at(-1)!)}` : monthName(date.slice(0, 7));
-  const programmeLink = (id: string) => toggle("fp", id);
-  const { completed, inProgress } = drill.statuses;
-  const headlineLink = (to: NonNullable<Drill["headlines"][number]["to"]>) =>
-    to.day ? here(to.day, "day") : href({ ...(to.programme ? { fp: to.programme } : {}), ...(to.status ? { fs: to.status } : {}) });
-  const day = drill.days[0];
-  const over = drill.total.overtime > 0;
-  const gapClass = tab === "day" && day.leave ? "fact-leave" : over ? "fact-over" : drill.total.unreported > 0 ? "fact-gap" : "fact-clear";
-  const totalNote: React.ReactNode = tab === "day"
-    ? (day.leave ? "On Leave" : day.expected ? `Scheduled: ${hours(day.expected)}` : "Not a working day")
-    : drill.total.expected
-      ? <>Scheduled: {hours(drill.total.expected)}<br />Reporting Coverage: {drill.daysReported} of {drill.daysExpected} days</>
-      : `No scheduled hours this ${PERIOD[tab]} yet`;
-  const dayOnLeave = tab === "day" && day.leave > 0;
-  const gapNote: React.ReactNode = dayOnLeave ? "Scheduled hours covered by leave" : tab === "day" && !day.expected ? "Not a working day"
-    : over ? "Beyond the scheduled hours"
-    : drill.total.unreported > 0
-      ? <>Scheduled hours without a work report{tab !== "day" && drill.missingDates.length ? <><br />{plural(drill.missingDates.length, "day")} with no work report</> : null}</>
-      : "All scheduled hours reported";
-  const gapBox = (
-    <>
-      <dt>{dayOnLeave ? "Leave Hours" : over ? "Overtime Hours" : "Outstanding Hours"}</dt>
-      <dd className="num">{hoursValue(dayOnLeave ? day.leave : over ? drill.total.overtime : drill.total.unreported)}<small>h</small></dd>
-      <dd className="fact-sub">{gapNote}</dd>
-    </>
-  );
-  // A gap in the hours leads to the first day without a report.
-  const gapLink = tab !== "day" && !over && drill.missingDates.length ? here(drill.missingDates[0], "day") : null;
 
+  const day = drill.days[0];
+  const onLeaveToday = tab === "day" ? periodOn(leave, date) : undefined;
+  const programmeLink = (id: string) => toggle("fp", id);
   const views: View[] = tab === "week"
     ? weekViews({ drill, colours, here, programmeLink, focus: focus.fp })
     : tab === "month"
       ? monthViews({ drill, colours, person, activities, schedule, today, programmes, here, programmeLink, focus: focus.fp, weekdayLink: (name) => toggle("fw", name), placeLink: (name) => toggle("fl", name) })
       : [];
   const open = views.find((v) => v.id === one(query, "view"));
-  const everything = one(query, "all") === "1";
+
+  // A day still open has hours remaining; only a day already over has outstanding hours.
+  const metrics = visibleMetrics({
+    worked: drill.total.actual,
+    remaining: tab === "day" && date === today ? Math.max(day.expected - day.actual, 0) : 0,
+    outstanding: drill.total.unreported,
+    ongoing: drill.statuses.inProgress,
+    blocked: drill.statuses.blocked,
+    overtime: drill.total.overtime,
+    leave: drill.total.leave,
+  }, DETAIL_ORDER);
+  const timeView = views[0]?.id;
+  const metricLink = (key: MetricKey) =>
+    key === "ongoing" ? toggle("fs", "in_progress") : key === "blocked" ? toggle("fs", "blocked") : timeView ? href({ view: timeView }) : undefined;
+
+  const list = (items: Activity[]) => <ActivityList activities={items} colours={colours} context={tab === "day" ? undefined : Object.fromEntries(items.map((a) => [a.id, shortDate(a.workDate)]))} />;
+  const filters = narrowed ? (
+    <div className="focus-bar">
+      <span className="muted small">Showing {matching.length} of {plural(drill.activities.length, "work entry", "work entries")}</span>
+      {chips.map((c) => (
+        <Link key={c.key} className="focus-chip" href={href({ [c.key]: null })} scroll={false} aria-label={`Remove ${c.text}`}>
+          {c.text} <X size={13} aria-hidden="true" />
+        </Link>
+      ))}
+      <Link className="focus-clear" href={href(cleared)} scroll={false}>Clear Filters</Link>
+    </div>
+  ) : null;
 
   return (
     <>
@@ -136,7 +143,7 @@ export function DrillCard({ person, date, tab, activities, schedule, today, prog
         title={title}
         subtitle={`${person.fullName}, ${person.jobTitle}`}
         leading={<Avatar name={person.fullName} url={person.avatarUrl} size={44} />}
-        footer={editHref ? <Link className="btn btn-primary" href={editHref}>{day.leave && tab === "day" ? "View Leave" : drill.activities.length ? "Edit Work Records" : "Add Work Record"}</Link> : undefined}
+        footer={editHref ? <Link className="btn btn-primary" href={editHref}>{onLeaveToday ? "View Leave" : drill.activities.length ? "Edit Work Records" : "Add Activity"}</Link> : undefined}
       >
         <div className="drill-bar">
           <nav className="toggle" aria-label="Period">
@@ -154,58 +161,45 @@ export function DrillCard({ person, date, tab, activities, schedule, today, prog
           </span>
         </div>
 
-        <Ticker items={drill.headlines.map((line) => ({ label: line.label, text: line.text, href: line.to ? headlineLink(line.to) : undefined }))} />
-        <dl className="facts facts-day" aria-label={`${TAB_LABEL[tab]} Work Summary`}>
-          <div className="fact fact-hours">
-            <dt>Hours Worked</dt>
-            <dd className="num">{hoursValue(drill.total.actual)}<small>h</small></dd>
-            <dd className="fact-sub">{totalNote}</dd>
-          </div>
-          {([["completed", "Completed Work Entries", completed], ["in_progress", "Ongoing Work Entries", inProgress]] as const).map(([status, label, count]) => (
-            <Link key={status} className={`fact fact-${status}`} href={toggle("fs", status)} scroll={false} aria-current={focus.fs === status ? "true" : undefined} aria-disabled={count === 0 ? "true" : undefined}>
-              <dt>{label}</dt>
-              <dd className="num">{count}</dd>
-              <dd className="fact-sub">{count ? "Select to view" : "None"}</dd>
-            </Link>
-          ))}
-          {gapLink ? (
-            <Link className={`fact ${gapClass}`} href={gapLink} scroll={false}>{gapBox}</Link>
-          ) : (
-            <div className={`fact ${gapClass}`}>{gapBox}</div>
-          )}
-        </dl>
+        {metrics.length && !onLeaveToday ? (
+          <Metrics className="metrics-compact">
+            {metrics.map((m) => (
+              <MetricCard key={m.key} label={m.label} value={m.value} unit={m.unit} tone={m.key === "outstanding" ? "warn" : m.key === "worked" ? "accent" : undefined} href={metricLink(m.key)} />
+            ))}
+          </Metrics>
+        ) : null}
+
+        {views.length ? (
+          <section className="views" aria-label="Breakdown">
+            {views.map((v) => <ViewCard key={v.id} href={href({ view: v.id })} title={v.title} summary={v.summary}>{v.preview}</ViewCard>)}
+          </section>
+        ) : null}
 
         <FocusScroll on={narrowed ? FOCUS.map((key) => focus[key] ?? "").join("|") : ""}>
           <section className="drill-activities" aria-label="Work Entries">
-            {narrowed ? (
-              <div className="focus-bar">
-                <span className="muted small">Showing {shown.length} of {plural(drill.activities.length, "work entry", "work entries")}</span>
-                {chips.map((c) => (
-                  <Link key={c.key} className="focus-chip" href={href({ [c.key]: null })} scroll={false} aria-label={`Remove ${c.text}`}>
-                    {c.text} <X size={13} aria-hidden="true" />
-                  </Link>
-                ))}
-                <Link className="focus-clear" href={href(cleared)} scroll={false}>Clear Filters</Link>
-              </div>
-            ) : null}
-            <Detail
-              drill={drill}
-              shown={narrowed || everything || tab === "day" ? shown : shown.slice(0, FIRST)}
-              total={shown.length}
-              colours={colours}
-              narrowed={narrowed}
-              more={!narrowed && !everything && tab !== "day" && shown.length > FIRST ? href({ all: "1" }) : null}
-            />
+            {filters}
+            {onLeaveToday ? (
+              <LeaveSummary period={onLeaveToday} schedule={schedule} />
+            ) : !drill.activities.length ? (
+              <Panel>
+                <EmptyState
+                  icon={<NotebookPen size={22} />}
+                  title={tab !== "day" ? `No work reported this ${PERIOD[tab]}` : !day.expected ? "Non-working day" : date < today ? "Not reported" : "No work reported yet"}
+                />
+              </Panel>
+            ) : !matching.length ? (
+              <Panel><EmptyState title="No matching work entries" /></Panel>
+            ) : tab === "day" ? (
+              <Panel title="Work Entries">{list(matching)}</Panel>
+            ) : (
+              <details className="panel entries" open={narrowed || everything || undefined}>
+                <summary><ChevronRight size={16} aria-hidden="true" /> Work Entries <span className="muted">{plural(matching.length, "work entry", "work entries")}</span></summary>
+                {list(narrowed || everything ? matching : first)}
+                {!narrowed && !everything && matching.length > FIRST ? <Link className="drill-more" href={href({ all: "1" })} scroll={false}>View All</Link> : null}
+              </details>
+            )}
           </section>
         </FocusScroll>
-
-        {views.length ? (
-          <section className="views" aria-label="Management Insights">
-            {views.map((v) => (
-              <ViewCard key={v.id} href={href({ view: v.id })} title={v.title} lines={v.lines}>{v.mini}</ViewCard>
-            ))}
-          </section>
-        ) : null}
       </Layer>
 
       {open ? (
@@ -216,6 +210,41 @@ export function DrillCard({ person, date, tab, activities, schedule, today, prog
     </>
   );
 }
+
+function LeaveSummary({ period, schedule }: { period: LeavePeriod; schedule: Schedule }) {
+  const span = leaveSpan(period.startDate, period.endDate, schedule);
+  return (
+    <Panel>
+      <div className="leave-summary">
+        <span className="pill pill-leave"><CalendarOff size={14} aria-hidden="true" /> On Leave</span>
+        <dl>
+          <div><dt>Start Date</dt><dd>{mediumDate(period.startDate)}</dd></div>
+          <div><dt>End Date</dt><dd>{mediumDate(period.endDate)}</dd></div>
+          <div><dt>Leave Duration</dt><dd>{plural(span.workingDays, "working day")}</dd></div>
+          <div><dt>Hours Covered</dt><dd>{hours(span.minutes)}</dd></div>
+        </dl>
+      </div>
+    </Panel>
+  );
+}
+
+const slicesOf = (drill: Drill, colours: Record<string, string>, programmeLink: (id: string) => string, focus: string | undefined) =>
+  drill.programmes.map((p) => ({ label: p.name, minutes: p.minutes, colour: colours[p.id] ?? "#7c8091", href: programmeLink(p.id), active: focus === p.id }));
+
+const programmeView = (slices: ReturnType<typeof slicesOf>): View => ({
+  id: "programmes",
+  title: "Hours Worked by Programme",
+  summary: slices.length ? slices.map((s) => `${s.label} ${hours(s.minutes)}`).join(", ") : "No hours reported",
+  preview: <ProgrammeShares slices={slices} />,
+  body: (
+    <div className="view-body">
+      <p className="muted small">Select a programme to view its work entries.</p>
+      <SplitBar slices={slices} />
+    </div>
+  ),
+});
+
+const reportedText = (drill: Drill) => (drill.daysExpected ? `${drill.daysReported} of ${drill.daysExpected}` : "Not Applicable");
 
 function weekViews({ drill, colours, here, programmeLink, focus }: {
   drill: Drill;
@@ -230,38 +259,29 @@ function weekViews({ drill, colours, here, programmeLink, focus }: {
     tick: day.weekday,
     title: shortDate(day.date),
     values: day.state === "missing" || day.state === "future" || day.state === "leave" ? null : drill.programmes.map((p) => drill.byDay.get(day.date)?.get(p.id) ?? 0),
-    empty: day.state === "leave" ? "On Leave" : day.state === "future" ? "Upcoming" : "No Work Report",
+    empty: day.state === "leave" ? "On Leave" : day.state === "future" ? "Upcoming" : "Not Reported",
     standard: day.expected || undefined,
     href: day.upcoming ? undefined : here(day.date, "day"),
   }));
-  const longest = [...drill.days].sort((a, b) => b.actual - a.actual)[0];
-  const slices = drill.programmes.map((p) => ({ label: p.name, minutes: p.minutes, colour: colours[p.id] ?? "#7c8091", href: programmeLink(p.id), active: focus === p.id }));
-  const top = drill.programmes[0];
   return [
     {
       id: "days",
-      title: "Daily Work Hours",
-      lines: [longest?.actual ? `Highest Daily Hours: ${longest.weekday}, ${hours(longest.actual)}` : "No hours reported yet", `Reporting Coverage: ${drill.daysReported} of ${drill.daysExpected} days`],
-      mini: <MiniColumns values={drill.days.map((d) => d.actual)} standard={Math.max(...drill.days.map((d) => d.expected), 0)} />,
-      body: drill.total.actual || drill.missingDates.length ? (
-        <div className="view-body">
-          <p className="muted small">Select a day to view its work. The line marks the scheduled day.</p>
-          <ColumnChart label="Daily Work Hours this week" columns={columns} series={series.length ? series : [{ name: "Hours", colour: "var(--accent)" }]} format={hourAxis} axis={hourAxis} unit={60} />
-        </div>
-      ) : <EmptyState title="No work reported this week" />,
-    },
-    {
-      id: "programmes",
-      title: "Programme Allocation",
-      lines: top ? [`Top Programme: ${top.name}, ${Math.round((top.minutes / Math.max(drill.total.actual, 1)) * 100)}%`, `Programmes Supported: ${drill.programmes.length}`] : ["No hours reported yet"],
-      mini: <MiniSplit slices={slices} />,
+      title: "Hours Worked by Day",
+      summary: `Days Reported: ${reportedText(drill)}`,
+      preview: (
+        <>
+          <WeekColumns days={drill.days} />
+          <span className="view-card-figure">Days Reported <strong className="num">{reportedText(drill)}</strong></span>
+        </>
+      ),
       body: (
         <div className="view-body">
-          <p className="muted small">Select a programme to view its activities.</p>
-          <SplitBar slices={slices} />
+          <p className="muted small">Select a day to view its work. The line marks the expected day.</p>
+          <ColumnChart label="Hours Worked by Day this week" columns={columns} series={series.length ? series : [{ name: "Hours", colour: "var(--accent)" }]} format={hourAxis} axis={hourAxis} unit={60} />
         </div>
       ),
     },
+    programmeView(slicesOf(drill, colours, programmeLink, focus)),
   ];
 }
 
@@ -281,69 +301,43 @@ function monthViews({ drill, colours, person, activities, schedule, today, progr
 }): View[] {
   const range = { from: drill.days[0].date, to: drill.days.at(-1)!.date };
   const input: Input = { people: [{ id: person.id, fullName: person.fullName, department: person.department }], records: activities, programmes, schedule, today };
-  const weekdays = weekdayFigures(input, range).filter((d) => d.minutes);
+  const enough = drill.daysReported >= PATTERN_DAYS;
+  const weekdays = enough ? weekdayFigures(input, range).filter((d) => d.minutes) : [];
   const longest = Math.max(...weekdays.map((d) => d.average ?? 0), 1);
-  const longestDay = [...weekdays].sort((a, b) => (b.average ?? 0) - (a.average ?? 0))[0];
-  const places = locationFigures(input, range).filter((l) => l.minutes);
-  const topPlace = [...places].sort((a, b) => b.minutes - a.minutes)[0];
-  const slices = drill.programmes.map((p) => ({ label: p.name, minutes: p.minutes, colour: colours[p.id] ?? "#7c8091", href: programmeLink(p.id), active: focus === p.id }));
-  const top = drill.programmes[0];
-  const short = drill.days.filter((d) => d.state === "recorded" && d.expected > 0 && d.actual < d.expected).length;
+  const places = enough ? locationFigures(input, range).filter((l) => l.minutes) : [];
   return [
     {
       id: "calendar",
-      title: "Reporting Calendar",
-      lines: [`Reporting Coverage: ${drill.daysReported} of ${drill.daysExpected} days`, `Below Scheduled Hours: ${plural(short, "day")}`],
-      mini: <MiniDots days={drill.days} />,
+      title: "Days Reported",
+      summary: reportedText(drill),
+      preview: (
+        <>
+          <span className="view-card-big num">{reportedText(drill)}</span>
+          {drill.daysExpected ? <span className="meter"><i style={{ width: `${(drill.daysReported / drill.daysExpected) * 100}%` }} /></span> : null}
+        </>
+      ),
       body: (
         <div className="view-body">
           <p className="muted small">Select a day to view its work.</p>
           <MonthHeat days={drill.days} blocked={drill.blockedDates} href={(d) => here(d, "day")} />
+          {enough ? (
+            <details className="patterns">
+              <summary><ChevronRight size={16} aria-hidden="true" /> Work Patterns</summary>
+              <div className="drill-patterns">
+                <div>
+                  <h3 className="drill-sub">Average Hours Worked by Weekday</h3>
+                  <BarList rows={weekdays.map((d) => ({ key: d.name, label: d.name, share: (d.average ?? 0) / longest, value: <strong>{hours(Math.round(d.average ?? 0))}</strong>, href: weekdayLink(d.name) }))} empty="No hours reported" />
+                </div>
+                <div>
+                  <h3 className="drill-sub">Work Location</h3>
+                  <BarList rows={places.map((l) => ({ key: l.name, label: l.name, share: l.share, value: <><strong>{Math.round((l.share ?? 0) * 100)}%</strong> {hours(l.minutes)}</>, href: placeLink(l.name) }))} empty="No work location reported" />
+                </div>
+              </div>
+            </details>
+          ) : null}
         </div>
       ),
     },
-    {
-      id: "programmes",
-      title: "Programme Allocation",
-      lines: top ? [`Top Programme: ${top.name}, ${Math.round((top.minutes / Math.max(drill.total.actual, 1)) * 100)}%`, `Programmes Supported: ${drill.programmes.length}`] : ["No hours reported yet"],
-      mini: <MiniSplit slices={slices} />,
-      body: (
-        <div className="view-body">
-          <p className="muted small">Select a programme to view its activities.</p>
-          <SplitBar slices={slices} />
-        </div>
-      ),
-    },
-    {
-      id: "patterns",
-      title: "Work Patterns",
-      lines: [longestDay ? `Highest Average: ${longestDay.name}, ${hours(Math.round(longestDay.average ?? 0))}` : "No hours reported", topPlace ? `Main Work Location: ${topPlace.name}, ${Math.round((topPlace.share ?? 0) * 100)}%` : "No work location reported"],
-      mini: <MiniColumns values={weekdays.map((d) => d.average ?? 0)} />,
-      body: (
-        <div className="view-body drill-patterns">
-          <div>
-            <h3 className="drill-sub">Average Daily Hours by Weekday</h3>
-            <BarList rows={weekdays.map((d) => ({ key: d.name, label: d.name, share: (d.average ?? 0) / longest, value: <strong>{hours(Math.round(d.average ?? 0))}</strong>, href: weekdayLink(d.name) }))} empty="No hours reported" />
-          </div>
-          <div>
-            <h3 className="drill-sub">Work Location</h3>
-            <BarList rows={places.map((l) => ({ key: l.name, label: l.name, share: l.share, value: <><strong>{Math.round((l.share ?? 0) * 100)}%</strong> {hours(l.minutes)}</>, href: placeLink(l.name) }))} empty="No work location reported" />
-          </div>
-        </div>
-      ),
-    },
+    programmeView(slicesOf(drill, colours, programmeLink, focus)),
   ];
-}
-
-function Detail({ drill, shown, total, colours, narrowed, more }: { drill: Drill; shown: Activity[]; total: number; colours: Record<string, string>; narrowed: boolean; more: string | null }) {
-  if (!drill.activities.length) {
-    return drill.tab === "day" ? <Panel><EmptyState icon={<NotebookPen size={22} />} title="No work reported" /></Panel> : null;
-  }
-  if (!shown.length) return <Panel><EmptyState title="No matching work entries" /></Panel>;
-  return (
-    <Panel title="Work Entries" note={narrowed ? undefined : plural(total, "work entry", "work entries")}>
-      <ActivityList activities={shown} colours={colours} />
-      {more ? <Link className="drill-more" href={more} scroll={false}>Show All {total} Work Entries</Link> : null}
-    </Panel>
-  );
 }

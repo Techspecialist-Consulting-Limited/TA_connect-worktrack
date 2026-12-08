@@ -1,60 +1,66 @@
-import { CircleCheck, CircleDashed, Paperclip } from "lucide-react";
-import { BrandMark } from "@/components/Brand";
+import { ChevronRight } from "lucide-react";
+
+const PEOPLE = [
+  { initials: "NA", name: "Ngozi Adamu", hours: 8.5, work: "Monitoring data validation", programme: "Health Systems", more: 1 },
+  { initials: "TB", name: "Tunde Bakare", hours: 6, work: "Facility visit report", programme: "Programme Delivery", more: 0 },
+  { initials: "HM", name: "Halima Musa", hours: 0, work: "", programme: "", more: 0 },
+];
+const WEEK = [["Mon", 71], ["Tue", 74], ["Wed", 68], ["Thu", 72], ["Fri", 49]] as const;
 
 /**
- * A miniature of the product, drawn for the landing page with invented figures. It shows the
- * idea the product rests on: the day's work, and the timesheet that fills from it.
+ * A miniature of the team overview, drawn for the landing page with invented people and figures.
+ * Nothing here is read from the organisation's records.
  */
 export function ProductPreview() {
-  // An example working month: hours for each day, 0 for weekends.
-  const days = [8.5, 8.5, 6, 0, 0, 8.5, 8.5, 8.5, 9.5, 6, 0, 0, 8.5, 8];
+  const most = Math.max(...WEEK.map(([, value]) => value));
   return (
     <figure className="preview">
-      <div role="img" aria-label="WorkTrack: a day with two work entries adding up to eight and a half hours, and a monthly timesheet filled from the records." className="preview-art">
+      <div role="img" aria-label="A team overview: seven of nine reports received, two awaited, 48.5 hours worked, each person's work and the week's hours.">
         <div className="preview-window" aria-hidden="true">
           <div className="preview-bar">
-            <BrandMark size={18} />
-            <strong>WorkTrack</strong>
-            <span className="is-current">WorkTrack</span>
-            <span>My Records</span>
-            <span>Timesheet</span>
+            <span className="is-current">Overview</span>
+            <span>Analytics &amp; Reports</span>
           </div>
           <div className="preview-body">
             <div className="preview-title">
-              <strong>Wednesday’s work</strong>
-              <span>Log work</span>
+              <strong>Team Overview</strong>
+              <span>Wednesday</span>
             </div>
             <div className="preview-figures">
-              <div><span>Hours Worked</span><strong>8.5h</strong><i><b /></i></div>
-              <div><span>Standard</span><strong>8.5h</strong></div>
-              <div><span>Overtime</span><strong>0h</strong></div>
+              <div><span>Reports Received</span><strong>7/9</strong></div>
+              <div><span>Awaiting Reports</span><strong>2</strong></div>
+              <div><span>Hours Worked</span><strong>48.5h</strong></div>
             </div>
             <div className="preview-rows">
+              {PEOPLE.map((person) => (
+                <div key={person.name}>
+                  <i>{person.initials}</i>
+                  <span className="preview-name">{person.name}</span>
+                  <span className="preview-hours">
+                    <b>{person.hours}h</b>
+                    <span><u style={{ width: `${(person.hours / 8.5) * 100}%` }} /></span>
+                  </span>
+                  <span className="preview-work">
+                    {person.work ? (
+                      <><strong>{person.work}</strong><em>{person.programme}{person.more ? `, +${person.more} more` : ""}</em></>
+                    ) : <em>Awaiting Report</em>}
+                  </span>
+                  <ChevronRight size={14} />
+                </div>
+              ))}
+            </div>
+            <div className="preview-chart">
+              <strong>Hours Worked by Day</strong>
               <div>
-                <span><strong>Training materials review</strong><em>Programme delivery</em></span>
-                <span className="pill pill-done"><CircleCheck size={12} />Completed</span>
-                <b>5h</b>
-                <Paperclip size={13} />
-              </div>
-              <div>
-                <span><strong>Quarterly report drafting</strong><em>Internal operations</em></span>
-                <span className="pill pill-progress"><CircleDashed size={12} />Ongoing</span>
-                <b>3.5h</b>
-                <span />
+                {WEEK.map(([day, value], index) => (
+                  <span key={day}>
+                    <b style={{ height: `${(value / most) * 100}%`, animationDelay: `${250 + index * 90}ms` }} />
+                    <em>{day}</em>
+                  </span>
+                ))}
               </div>
             </div>
           </div>
-        </div>
-        <div className="preview-sheet" aria-hidden="true">
-          <div><strong>Monthly timesheet</strong><span>Filled from the records</span></div>
-          <ol>
-            {days.map((value, index) => (
-              <li key={index} className={value ? (index === days.length - 1 ? "is-new" : undefined) : "is-off"}>
-                <span>{index + 1}</span>
-                <b>{value || ""}</b>
-              </li>
-            ))}
-          </ol>
         </div>
       </div>
     </figure>
