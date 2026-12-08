@@ -6,7 +6,7 @@ import type { DayFigures } from "@/lib/calc";
 import { periodOn, type LeavePeriod } from "@/lib/leave";
 import type { Schedule } from "@/lib/schedule";
 import { longDate } from "@/lib/dates";
-import { hoursValue, plural } from "@/lib/format";
+import { hoursValue } from "@/lib/format";
 import type { Activity, Programme } from "@/lib/work-log";
 import { DayBar, daySegments } from "../ui/DayBar";
 import { DayStepper } from "../ui/DatePicker";
@@ -96,7 +96,7 @@ export function StaffDay({ greeting, date, today, figures, activities, programme
           )}
         </section>
 
-        <Panel className="day-list" title="Work Summary" note={activities.length ? plural(activities.length, "work entry", "work entries") : undefined}>
+        <Panel className="day-list" title={activities.length ? `Work Entries (${activities.length})` : "Work Entries"}>
           {activities.length ? (
             <div className="day-list-scroll">
               <ActivityList

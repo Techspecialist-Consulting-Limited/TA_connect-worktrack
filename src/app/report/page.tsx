@@ -6,7 +6,7 @@ import "@/components/analytics/analytics.css";
 import { OVERSEERS } from "@/lib/auth/roles";
 import { requirePage } from "@/lib/auth/session";
 import { longDate } from "@/lib/dates";
-import { hours, mediumDate, percent, shortDate } from "@/lib/format";
+import { hours, mediumDate, percent, plural, shortDate } from "@/lib/format";
 import { ORGANISATION } from "@/lib/organisation";
 import { one, type Query } from "@/lib/params";
 import { programmeColours } from "@/lib/programme-colours";
@@ -82,7 +82,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
               ["Outstanding Hours", now.unreported === null ? "N/A" : hours(now.unreported)],
               ["Activities", String(now.activities)],
               ["Overtime", now.overtime === null ? "N/A" : hours(now.overtime)],
-              ["Leave", now.leave === null ? "N/A" : hours(now.leave)],
+              ...(now.leaveDays ? [["Leave Taken", plural(now.leaveDays, "day")]] : []),
             ].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
           </div>
           <p className="report-doc-note">Outstanding Hours are worked out for each person and working day before being added up; leave and days still to come are excluded. Reports Received reflects reporting only, not attendance.</p>
@@ -182,7 +182,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
             <thead><tr><th>Staff Member</th><th className="right">Hours Worked</th><th className="right">Days Reported</th><th className="right">Outstanding Hours</th><th className="right">Activities</th><th className="right">Completed</th><th className="right">Ongoing</th><th className="right">Blocked</th></tr></thead>
             <tbody>
               {figures.people.map((p) => (
-                <tr key={p.person.id}><td>{p.person.fullName}</td><td className="right">{hours(p.minutes)}</td><td className="right">{programme ? "N/A" : `${p.reportedScheduledDays} of ${p.scheduledDays}`}</td><td className="right">{programme ? "N/A" : hours(p.unreported)}</td><td className="right">{p.activities}</td><td className="right">{p.completed}</td><td className="right">{p.inProgress}</td><td className="right">{p.blocked}</td></tr>
+                <tr key={p.person.id}><td>{p.person.fullName}</td><td className="right">{hours(p.minutes)}</td><td className="right">{programme ? "N/A" : `${p.reportedScheduledDays} of ${plural(p.scheduledDays, "working day")}`}</td><td className="right">{programme ? "N/A" : hours(p.unreported)}</td><td className="right">{p.activities}</td><td className="right">{p.completed}</td><td className="right">{p.inProgress}</td><td className="right">{p.blocked}</td></tr>
               ))}
             </tbody>
           </table>
@@ -216,8 +216,8 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
           {title("leave")}
           {figures.leave.length ? (
             <table>
-              <thead><tr><th>Staff Member</th><th className="right">Leave Days Taken</th><th className="right">Leave</th><th className="right">Scheduled Leave Days</th></tr></thead>
-              <tbody>{figures.leave.map((l) => <tr key={l.person.id}><td>{l.person.fullName}</td><td className="right">{l.days}</td><td className="right">{hours(l.minutes)}</td><td className="right">{l.upcomingDays}</td></tr>)}</tbody>
+              <thead><tr><th>Staff Member</th><th className="right">Leave Days Taken</th><th className="right">Scheduled Leave Days</th></tr></thead>
+              <tbody>{figures.leave.map((l) => <tr key={l.person.id}><td>{l.person.fullName}</td><td className="right">{l.days}</td><td className="right">{l.upcomingDays}</td></tr>)}</tbody>
             </table>
           ) : <p>No leave recorded in this period.</p>}
         </section>

@@ -5,7 +5,7 @@
  */
 import { CalendarClock, ChevronRight, OctagonAlert, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import { hours, mediumDate, monthName, percent, shortDate } from "@/lib/format";
+import { hours, mediumDate, monthName, percent, plural, shortDate } from "@/lib/format";
 import { overviewRows } from "@/lib/reporting/overview";
 import type { ReportFigures } from "@/lib/reporting/report";
 import type { Bucket, Grain, Input } from "@/lib/reporting/analytics";
@@ -105,7 +105,7 @@ export function TeamComparison({ figures, metric, link }: { figures: ReportFigur
     .map((t) => ({ t, value: chosen.value(t) }))
     .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.t.team.name.localeCompare(b.t.team.name));
   const top = chosen.unit === "percent" ? 1 : Math.max(...rows.map((r) => r.value ?? 0), 0);
-  const show = (v: number | null) => (v === null ? "N/A" : chosen.unit === "hours" ? hours(Math.round(v)) : chosen.unit === "percent" ? share(v) : v.toLocaleString("en-GB"));
+  const show = (v: number | null) => (v === null ? "N/A" : chosen.unit === "hours" ? hours(Math.round(v)) : chosen.unit === "percent" ? share(v) : chosen.unit === "days" ? plural(v, "day") : v.toLocaleString("en-GB"));
   return (
     <Panel
       className="report-card team-comparison"

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { cancelLeaveAction, saveLeaveAction } from "@/app/(app)/actions";
 import { addDays } from "@/lib/dates";
-import { hours, mediumDate, plural } from "@/lib/format";
+import { mediumDate, plural } from "@/lib/format";
 import { leaveSpan, leaveTense, validateLeave, type LeaveErrors, type LeavePeriod } from "@/lib/leave";
 import type { Schedule } from "@/lib/schedule";
 import { DatePicker } from "../ui/DatePicker";
@@ -14,7 +14,7 @@ import "./leave.css";
 
 const duration = (period: Pick<LeavePeriod, "startDate" | "endDate">, schedule: Schedule) => {
   const span = leaveSpan(period.startDate, period.endDate, schedule);
-  return { days: plural(span.workingDays, "working day"), hours: hours(span.minutes) };
+  return { days: plural(span.workingDays, "working day") };
 };
 
 /** What "Others" in the programme list offers: for now, leave only. */
@@ -100,7 +100,6 @@ export function LeaveForm({ period, date, today, schedule, onClose, onSaved }: {
         </div>
         <dl className="leave-span" aria-live="polite">
           <div><dt>Leave Duration</dt><dd>{span ? plural(span.workingDays, "working day") : "N/A"}</dd></div>
-          <div><dt>Scheduled Hours Covered</dt><dd>{span ? hours(span.minutes) : "N/A"}</dd></div>
         </dl>
         <p className="muted small">Weekends and other non-working days are not counted.</p>
         {message ? <p className="error" role="alert">{message}</p> : null}
@@ -146,7 +145,6 @@ export function LeaveCard({ period, date, today, schedule, onEdit, onSaved }: {
         <div><dt>Start Date</dt><dd>{mediumDate(period.startDate)}</dd></div>
         <div><dt>End Date</dt><dd>{mediumDate(period.endDate)}</dd></div>
         <div><dt>Leave Duration</dt><dd>{span.days}</dd></div>
-        <div><dt>Scheduled Hours Covered</dt><dd>{span.hours}</dd></div>
       </dl>
       <div className="leave-actions">
         <button type="button" className="btn btn-primary" onClick={onEdit}>Edit Leave</button>
@@ -166,7 +164,7 @@ export function LeaveCard({ period, date, today, schedule, onEdit, onSaved }: {
           }
         >
           <p><strong>{mediumDate(period.startDate)} to {mediumDate(period.endDate)}</strong></p>
-          <p className="muted">{span.days} ({span.hours}) will be removed from your leave. Work can then be reported on these dates.</p>
+          <p className="muted">{span.days} will be removed from your leave. Work can then be reported on these dates.</p>
         </Modal>
       ) : null}
     </section>
@@ -193,7 +191,6 @@ export function LeaveDetails({ periods, person, schedule, today, onClose }: {
             <div><dt>Start Date</dt><dd>{mediumDate(period.startDate)}</dd></div>
             <div><dt>End Date</dt><dd>{mediumDate(period.endDate)}</dd></div>
             <div><dt>Leave Duration</dt><dd>{span.days}</dd></div>
-            <div><dt>Scheduled Hours Covered</dt><dd>{span.hours}</dd></div>
           </dl>
         );
       })}

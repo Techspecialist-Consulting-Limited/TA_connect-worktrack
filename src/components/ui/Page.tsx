@@ -46,7 +46,7 @@ export function MetricCard({ label, value, unit, note, meter, tone, trend, hint,
       <dt>{href ? <Link className="metric-link" href={href} scroll={false}>{label}</Link> : onSelect ? <button type="button" className="metric-link" aria-haspopup="dialog" onClick={onSelect}>{label}</button> : label}{hint ? <InfoTip label={label}>{hint}</InfoTip> : null}</dt>
       <dd className="metric-value">
         {value}
-        {unit && value !== "N/A" ? <small>{unit}</small> : null}
+        {unit && value !== "N/A" ? <>{unit.length > 1 ? " " : null}<small className={unit.length > 1 ? "unit-word" : undefined}>{unit}</small></> : null}
       </dd>
       {meter !== undefined && meter !== null ? (
         <dd className="meter" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, meter * 100))}%` }} /></dd>

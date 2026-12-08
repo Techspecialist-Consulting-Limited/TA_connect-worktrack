@@ -62,7 +62,7 @@ The database tests create and remove their own database and are skipped when Pos
 
 Per person per date, in `src/lib/calc.ts`: Regular Hours = hours worked up to the day's expected hours; Overtime = above them; Outstanding Hours = below them. Totals add up the daily results. Scheduled day: Monday to Thursday 8.5 hours, Friday 6, weekend 0 (stored in the `settings` table).
 
-- Leave: a day of recorded leave expects 0 hours; its scheduled hours are shown as Leave. Expected reporting hours = scheduled hours less leave. Leave never counts as Hours Worked, programme hours or overtime, and a person on leave is not a missing report. Reporting Coverage = reported eligible working days / eligible working days (N/A when there are none).
+- Leave: a day of recorded leave expects 0 hours. Screens and reports show Leave Taken in working days; the timesheet keeps leave hours. Expected reporting hours = scheduled hours less leave. Leave never counts as Hours Worked, programme hours or overtime, and a person on leave is not a missing report. Reporting Coverage = reported eligible working days / eligible working days (N/A when there are none).
 
 - Coverage, standard and unreported hours cover completed days; today is excluded.
 - Overview and Analytics follow the period chosen; reports and exports use the same one. Summary cards with a zero value are not shown (`src/lib/reporting/metrics.ts`).

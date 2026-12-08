@@ -14,7 +14,7 @@ const HINTS: Partial<Record<MetricKey, string>> = {
   worked: "All hours in work reports. Leave is never counted as hours worked.",
   outstanding: "Scheduled hours not covered by work reports, worked out for each person and day, then added up. Leave, today and later days are excluded.",
   overtime: "Hours beyond each person’s scheduled day, worked out day by day. Not a pay entitlement.",
-  leave: "Scheduled hours covered by recorded leave on days already over.",
+  leave: "Working days of leave already taken, added up across staff.",
   onLeave: "Staff with recorded leave on the selected day. They are not expected to report.",
 };
 
@@ -32,7 +32,7 @@ export function TeamMetrics({ figures, date, today, link, toStaff }: {
   const expected = reporting?.expected ?? 0;
   const metrics = day
     ? visibleMetrics({ received, expected, awaiting: reporting?.awaiting, missing: reporting?.missing, worked: now.minutes, onLeave: figures.onLeaveOnDay }, TEAM_DAY_ORDER, "worked")
-    : visibleMetrics({ received, expected, outstanding: now.unreported ?? 0, worked: now.minutes, overtime: now.overtime ?? 0, leave: now.leave ?? 0 }, TEAM_PERIOD_ORDER, "worked");
+    : visibleMetrics({ received, expected, outstanding: now.unreported ?? 0, worked: now.minutes, overtime: now.overtime ?? 0, leave: now.leaveDays ?? 0 }, TEAM_PERIOD_ORDER, "worked");
 
   const href = (key: MetricKey) => {
     if (key === "worked") return link({ detail: day && date ? `hours-${date}-${date}` : "hours" });

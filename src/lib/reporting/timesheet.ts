@@ -62,6 +62,8 @@ export function buildTimesheet(records: TimedRecord[], month: string, schedule: 
       /** All leave in the month, including days still to come. */
       leave: total("leave"),
       daysOnLeave: days.filter((day) => day.leave).length,
+      /** Leave days already over: the same rule as the management figures. */
+      leaveTaken: days.filter((day) => day.leave && day.date < today).map((day) => day.date),
       expectedToDate: days.reduce((sum, day) => sum + (day.date < today ? day.expected : 0), 0),
       daysRecorded: days.filter((day) => day.actual).length,
       daysMissing: days.filter((day) => day.state === "missing").length,

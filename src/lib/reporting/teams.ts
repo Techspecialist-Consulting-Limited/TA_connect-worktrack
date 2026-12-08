@@ -46,7 +46,7 @@ export const COMPARISONS = {
   average: { label: "Average Hours per Staff Member", unit: "hours", value: (t: TeamFigures) => t.averageMinutes },
   outstanding: { label: "Outstanding Hours", unit: "hours", value: (t: TeamFigures) => t.figures.unreported },
   overtime: { label: "Overtime", unit: "hours", value: (t: TeamFigures) => t.figures.overtime },
-  leave: { label: "Leave", unit: "hours", value: (t: TeamFigures) => t.figures.leave },
+  leave: { label: "Leave Taken", unit: "days", value: (t: TeamFigures) => t.figures.leaveDays },
   ongoing: { label: "Ongoing Work", unit: "count", value: (t: TeamFigures) => t.figures.inProgress },
   blocked: { label: "Blocked Work", unit: "count", value: (t: TeamFigures) => t.figures.blocked },
 } as const;

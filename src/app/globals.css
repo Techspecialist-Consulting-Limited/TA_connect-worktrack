@@ -126,7 +126,13 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .metrics-4 { --columns: 4; }
 .metrics-5 { --columns: 5; }
 .metrics-6 { --columns: 6; }
-.metrics-fit { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+/* Cards share the width; one or two on their own are not stretched across it. */
+.metrics-fit { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.metrics-fit:has(> :only-child) { max-width: 320px; }
+.metrics-fit:has(> :nth-child(2):last-child) { max-width: 640px; }
+/* Headings, figures and bars line up across a row, even where one heading wraps. */
+.metrics-fit > .metric { display: grid; grid-template-rows: subgrid; grid-row: span 3; align-content: start; }
+.metrics-fit > .metric > dt { align-self: start; }
 .metrics-fit:empty { display: none; }
 .metric { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 20px 18px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
 .metric dt { display: flex; align-items: center; gap: 7px; color: var(--secondary); font-size: 13px; font-weight: 550; }
@@ -139,6 +145,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .metric-warn dt::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #c07a0a; }
 .metric-value { font-size: 31px; line-height: 1.15; font-weight: 650; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .metric-value small { margin-left: 3px; color: var(--muted); font-size: 16px; font-weight: 550; letter-spacing: 0; }
+.metric-value .unit-word { margin-left: 0; }
 .metric-accent { border-color: #d6d3f5; }
 .metric-accent .metric-value { color: #2d2878; }
 .metric-note { display: grid; gap: 4px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
@@ -294,5 +301,7 @@ button.metric-link { padding: 0; border: 0; background: none; font: inherit; cur
 .metric-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .metric-link:focus-visible { outline: none; }
 .metric-has-link .infotip { position: relative; z-index: 1; }
-@media (max-width: 640px) { .metrics-fit { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); } }
-.metrics-compact.metrics-fit { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+@media (max-width: 640px) { .metrics-fit { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); } }
+.metrics-compact.metrics-fit { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
+/* On a phone, an odd card at the end takes the row instead of leaving half of it empty. */
+@media (max-width: 480px) { .metrics-fit:not(.metrics-compact) > .metric:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; } }

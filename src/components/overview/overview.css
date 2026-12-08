@@ -95,6 +95,7 @@
 .view-card-figure { color: var(--secondary); font-size: 13px; }
 .view-card-figure strong { margin-left: 6px; color: var(--text); font-size: 15px; }
 .view-card-big { font-size: 28px; font-weight: 650; letter-spacing: -0.025em; }
+.view-card-big small { color: var(--muted); font-size: 15px; font-weight: 550; letter-spacing: 0; }
 .week-columns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .week-columns > span { display: grid; justify-items: center; gap: 4px; }
 .week-columns em { min-height: 17px; color: var(--secondary); font-size: 11.5px; font-style: normal; font-weight: 600; }

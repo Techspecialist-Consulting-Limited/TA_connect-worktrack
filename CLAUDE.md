@@ -3,8 +3,8 @@
 WorkTrack is a work reporting, timesheet and operational insight application. This copy is deployed for TA Connect (a bid demonstration): staff record daily work, timesheets are generated from it, supervisors and executives review and analyse it.
 
 - Apply the guardrails at the end of this file to every task. This section records what is decided for this project; where an older document differs, this file wins.
-- Current feature brief (owner, 2026-12-08): [docs/MANAGEMENT_ANALYTICS_BRIEF.md](docs/MANAGEMENT_ANALYTICS_BRIEF.md), for the management screens, analytics and reports. Built and tested on 2026-12-08, not committed or deployed; screenshots in `docs/screenshots/management/`.
-- The refinement brief before it: [docs/PRODUCT_REFINEMENT_BRIEF.md](docs/PRODUCT_REFINEMENT_BRIEF.md) (also built and not committed; `docs/screenshots/refinement/`).
+- Current feature brief (owner, 2026-12-08): [docs/MANAGEMENT_ANALYTICS_BRIEF.md](docs/MANAGEMENT_ANALYTICS_BRIEF.md), for the management screens, analytics and reports. Built, tested and deployed on 2026-12-08 (commit 0b3b891); screenshots in `docs/screenshots/management/`.
+- The refinement brief before it: [docs/PRODUCT_REFINEMENT_BRIEF.md](docs/PRODUCT_REFINEMENT_BRIEF.md) (deployed in the same commit; `docs/screenshots/refinement/`).
 - Earlier briefs, for background and business rules: [docs/BRIEF_v0.3.txt](docs/BRIEF_v0.3.txt), [docs/UI_REFINEMENT_BRIEF_v0.4.txt](docs/UI_REFINEMENT_BRIEF_v0.4.txt), [docs/ASSESSMENT_AND_PLAN.md](docs/ASSESSMENT_AND_PLAN.md). See also [README.md](README.md) and [docs/DEMO_STORY.md](docs/DEMO_STORY.md).
 
 ## Roles, pages and structure
@@ -21,6 +21,7 @@ WorkTrack is a work reporting, timesheet and operational insight application. Th
 - A person's window shows their timesheet exactly as the staff Timesheet page does; keep the two identical.
 - The product is "WorkTrack"; the organisation's name and logo come from `src/lib/organisation.ts` and appear only in the landing footer, timesheet and exported reports.
 - Summary cards follow `src/lib/reporting/metrics.ts` (labels, order, and no card for zero). Do not choose cards per screen.
+- Leave is shown as working days ("Leave Taken", days already over); hours are kept for calculations and the official timesheet. A person's reporting is "Days Reported": "2 of 4 working days" with its bar and nothing more. Lists of entries are headed "Work Entries (3)".
 - Detail windows show cards and short previews first; work entries stay collapsed (blocked, then ongoing, then latest, with View All).
 - Management staff lists are the same for supervisors and executives: daily Staff Member, Hours Worked, Work Summary; weekly and monthly Staff Member, Hours Worked, Days Reported, Outstanding Hours (team added where several teams show). Leave is a tag beside the name that opens its details. Staff Contributions is in name order, with further columns on request, so nothing reads as a ranking.
 - Requires Attention appears only on Analytics & Reports and the team report window, as compact rows under the figures: missing reports, part-reported days, blocked activities. Nothing about reporting while the day is still open. Management Insights are changes only (programme hours, overtime rise), with no suggested actions.
@@ -213,6 +214,10 @@ Avoid:
 - Metrics that do not support meaningful decisions.
 
 Every piece of information must earn its place in the interface.
+
+Do not solve unclear information by automatically adding more information. First consider whether the existing wording, unit, value or visual representation can be improved.
+
+Avoid communicating the same information through multiple numerical labels, descriptions or visual components unless each serves a distinct purpose. Use the minimum information necessary to communicate a complete, unambiguous idea.
 
 ### 8. Dynamic information visibility
 

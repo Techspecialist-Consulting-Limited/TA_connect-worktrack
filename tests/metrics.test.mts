@@ -10,7 +10,8 @@ test("a month with nothing but hours shows only Hours Worked", () => {
 });
 
 test("timesheet cards keep their order of importance", () => {
-  assert.deepEqual(seen({ overtime: 150, leave: 510, outstanding: 1140, worked: 900 }, TIMESHEET_ORDER), ["Hours Worked 15h", "Outstanding Hours 19h", "Leave 8.5h", "Overtime 2.5h"]);
+  assert.deepEqual(seen({ overtime: 150, leave: 1, outstanding: 1140, worked: 900 }, TIMESHEET_ORDER), ["Hours Worked 15h", "Outstanding Hours 19h", "Leave Taken 1day", "Overtime 2.5h"]);
+  assert.deepEqual(seen({ leave: 3 }, TIMESHEET_ORDER), ["Leave Taken 3days"]);
 });
 
 test("a month with nothing at all still says Hours Worked 0h", () => {

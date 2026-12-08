@@ -16,15 +16,15 @@ export const METRIC_LABELS = {
   ongoing: "Ongoing Work",
   blocked: "Blocked Work",
   overtime: "Overtime",
-  leave: "Leave",
+  leave: "Leave Taken",
   onLeave: "On Leave",
 } as const;
 export type MetricKey = keyof typeof METRIC_LABELS;
 
 /** Shown as hours; the rest are counts. */
-const TIME = new Set<MetricKey>(["worked", "remaining", "outstanding", "overtime", "leave"]);
+const TIME = new Set<MetricKey>(["worked", "remaining", "outstanding", "overtime"]);
 
-/** Minutes for time, a number for counts. "received" also needs how many reports were expected. */
+/** Minutes for time, a number for counts, working days for leave. "received" also needs how many reports were expected. */
 export type MetricValues = Partial<Record<MetricKey, number>> & { expected?: number };
 
 export const TIMESHEET_ORDER: MetricKey[] = ["worked", "outstanding", "leave", "overtime"];
@@ -37,7 +37,7 @@ export interface Metric {
   key: MetricKey;
   label: string;
   value: string;
-  unit?: "h";
+  unit?: "h" | "day" | "days";
 }
 
 export function visibleMetrics(values: MetricValues, order: MetricKey[], keep?: MetricKey): Metric[] {
@@ -47,7 +47,7 @@ export function visibleMetrics(values: MetricValues, order: MetricKey[], keep?: 
       key,
       label: METRIC_LABELS[key],
       value: TIME.has(key) ? hoursValue(value) : key === "received" ? `${value}/${values.expected ?? 0}` : value.toLocaleString("en-GB"),
-      ...(TIME.has(key) ? { unit: "h" as const } : {}),
+      ...(TIME.has(key) ? { unit: "h" as const } : key === "leave" ? { unit: value === 1 ? ("day" as const) : ("days" as const) } : {}),
     };
   };
   const shown = order.filter((key) => (key === "received" ? (values.expected ?? 0) > 0 : (values[key] ?? 0) > 0));

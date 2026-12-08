@@ -14,7 +14,7 @@ export interface Drill {
   tab: Tab;
   days: SheetDay[];
   /** What the period amounts to. Standard time covers working days that are over, or have work on them. */
-  total: { actual: number; expected: number; regular: number; overtime: number; unreported: number; leave: number };
+  total: { actual: number; expected: number; regular: number; overtime: number; unreported: number; leave: number; leaveTaken: number };
   daysReported: number;
   daysExpected: number;
   missingDates: string[];
@@ -50,6 +50,7 @@ export function drillFor(activities: Activity[], tab: Tab, date: string, schedul
     overtime: days.reduce((s, d) => s + d.overtime, 0),
     unreported: days.reduce((s, d) => s + d.unreported, 0),
     leave: days.reduce((s, d) => s + d.leave, 0),
+    leaveTaken: days.filter((d) => d.leave && d.date < today).length,
   };
   const missingDates = days.filter((d) => d.state === "missing").map((d) => d.date);
   const completed = days.filter((d) => d.expected > 0 && d.date < today);

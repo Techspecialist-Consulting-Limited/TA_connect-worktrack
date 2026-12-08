@@ -72,8 +72,7 @@ export function analyticsWorkbook({ scope, records, sections: asked, viewer, sco
       ["Overtime", asHours(now.overtime), was(asHours(before.overtime)), "Hours beyond each person’s scheduled day, day by day. Not a pay entitlement."],
       ["Expected Reporting Hours", asHours(now.expected), was(asHours(before.expected)), "Scheduled hours less leave hours, completed days only."],
       ["Outstanding Hours", asHours(now.unreported), was(asHours(before.unreported)), "MAX(0, expected minus worked), per person per completed working day, then added up."],
-      ["Leave", asHours(now.leave), was(asHours(before.leave)), "Scheduled hours covered by recorded leave, completed days only."],
-      ["Leave Days", now.leaveDays ?? "N/A", was(before.leaveDays ?? "N/A"), ""],
+      ["Leave Taken (Days)", now.leaveDays ?? "N/A", was(before.leaveDays ?? "N/A"), "Working days of recorded leave, completed days only."],
       ["Activities", now.activities, was(before.activities), ""],
       ["Completed Work", now.completed, was(before.completed), "A status describes one activity, not a programme."],
       ["Ongoing Work", now.inProgress, was(before.inProgress), ""],
@@ -108,8 +107,8 @@ export function analyticsWorkbook({ scope, records, sections: asked, viewer, sco
   }
 
   if (has("teams") && figures.teams.length) {
-    table(book, "Team Comparison", [["Team", 28], ["Supervisor", 24], ["Staff", 8], ["Reports Received", 17], ["Expected Reports", 17], ["Reporting Rate (%)", 18], ["Hours Worked", 14], ["Average Hours per Staff Member", 28], ["Outstanding Hours", 17], ["Overtime", 12], ["Leave", 12], ["Ongoing Work", 13], ["Blocked Work", 13]],
-      figures.teams.map((t) => [t.team.name, t.team.supervisor?.fullName ?? "", t.members, t.reporting?.received ?? "N/A", t.reporting?.expected ?? "N/A", percentValue(reportingRate(t)), asHours(t.figures.minutes), asHours(t.averageMinutes), asHours(t.figures.unreported), asHours(t.figures.overtime), asHours(t.figures.leave), t.figures.inProgress, t.figures.blocked]));
+    table(book, "Team Comparison", [["Team", 28], ["Supervisor", 24], ["Staff", 8], ["Reports Received", 17], ["Expected Reports", 17], ["Reporting Rate (%)", 18], ["Hours Worked", 14], ["Average Hours per Staff Member", 28], ["Outstanding Hours", 17], ["Overtime", 12], ["Leave Taken (Days)", 19], ["Ongoing Work", 13], ["Blocked Work", 13]],
+      figures.teams.map((t) => [t.team.name, t.team.supervisor?.fullName ?? "", t.members, t.reporting?.received ?? "N/A", t.reporting?.expected ?? "N/A", percentValue(reportingRate(t)), asHours(t.figures.minutes), asHours(t.averageMinutes), asHours(t.figures.unreported), asHours(t.figures.overtime), t.figures.leaveDays ?? "N/A", t.figures.inProgress, t.figures.blocked]));
   }
 
   if (has("staff")) {
@@ -130,8 +129,8 @@ export function analyticsWorkbook({ scope, records, sections: asked, viewer, sco
   }
 
   if (has("leave")) {
-    table(book, "Leave Analysis", [["Staff Member", 26], ["Team", 26], ["Leave Days Taken", 16], ["Leave", 12], ["Scheduled Leave Days", 20]],
-      figures.leave.map((l) => [l.person.fullName, l.person.department, l.days, asHours(l.minutes), l.upcomingDays]));
+    table(book, "Leave Analysis", [["Staff Member", 26], ["Team", 26], ["Leave Days Taken", 16], ["Scheduled Leave Days", 20]],
+      figures.leave.map((l) => [l.person.fullName, l.person.department, l.days, l.upcomingDays]));
   }
 
   if (has("challenges")) {

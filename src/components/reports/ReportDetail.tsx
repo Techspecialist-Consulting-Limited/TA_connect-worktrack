@@ -311,7 +311,7 @@ export async function ReportDetail({ detail, scope, figures, label, link, colour
     const on = periods.length ? (
       <div className="table-wrap">
         <table className="data data-compact">
-          <thead><tr><th scope="col">Staff Member</th><th scope="col">Leave Dates</th><th scope="col" className="right">Days Taken</th><th scope="col" className="right">Hours Not Expected</th><th scope="col" className="right">Days Still to Come</th></tr></thead>
+          <thead><tr><th scope="col">Staff Member</th><th scope="col">Leave Dates</th><th scope="col" className="right">Days Taken</th><th scope="col" className="right">Days Still to Come</th></tr></thead>
           <tbody>
             {[...new Set(periods.map((l) => l.userId))].map((id) => {
               const row = rows.find((r) => r.person.id === id);
@@ -320,7 +320,6 @@ export async function ReportDetail({ detail, scope, figures, label, link, colour
                   <th scope="row">{person(id, names.get(id) ?? "")}</th>
                   <td>{periods.filter((l) => l.userId === id).map((l) => (l.startDate === l.endDate ? mediumDate(l.startDate) : `${mediumDate(l.startDate)} to ${mediumDate(l.endDate)}`)).join(", ")}</td>
                   <td className="right num">{row?.days ?? 0}</td>
-                  <td className="right num">{hours(row?.minutes ?? 0)}</td>
                   <td className="right num">{row?.upcomingDays ?? 0}</td>
                 </ClickRow>
               );

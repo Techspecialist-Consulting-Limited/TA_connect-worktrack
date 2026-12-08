@@ -114,7 +114,7 @@ export function DrillCard({ person, date, tab, activities, schedule, today, prog
     ongoing: drill.statuses.inProgress,
     blocked: drill.statuses.blocked,
     overtime: drill.total.overtime,
-    leave: drill.total.leave,
+    leave: drill.total.leaveTaken,
   }, DETAIL_ORDER);
   const timeView = views[0]?.id;
   const metricLink = (key: MetricKey) =>
@@ -123,7 +123,7 @@ export function DrillCard({ person, date, tab, activities, schedule, today, prog
   const list = (items: Activity[]) => <ActivityList activities={items} colours={colours} context={tab === "day" ? undefined : Object.fromEntries(items.map((a) => [a.id, shortDate(a.workDate)]))} />;
   const filters = narrowed ? (
     <div className="focus-bar">
-      <span className="muted small">Showing {matching.length} of {plural(drill.activities.length, "work entry", "work entries")}</span>
+      <span className="muted small">Showing {matching.length} of {drill.activities.length}</span>
       {chips.map((c) => (
         <Link key={c.key} className="focus-chip" href={href({ [c.key]: null })} scroll={false} aria-label={`Remove ${c.text}`}>
           {c.text} <X size={13} aria-hidden="true" />
@@ -190,10 +190,10 @@ export function DrillCard({ person, date, tab, activities, schedule, today, prog
             ) : !matching.length ? (
               <Panel><EmptyState title="No matching work entries" /></Panel>
             ) : tab === "day" ? (
-              <Panel title="Work Entries">{list(matching)}</Panel>
+              <Panel title={`Work Entries (${matching.length})`}>{list(matching)}</Panel>
             ) : (
               <details className="panel entries" open={narrowed || everything || undefined}>
-                <summary><ChevronRight size={16} aria-hidden="true" /> Work Entries <span className="muted">{plural(matching.length, "work entry", "work entries")}</span></summary>
+                <summary><ChevronRight size={16} aria-hidden="true" /> Work Entries ({matching.length})</summary>
                 {list(narrowed || everything ? matching : first)}
                 {!narrowed && !everything && matching.length > FIRST ? <Link className="drill-more" href={href({ all: "1" })} scroll={false}>View All</Link> : null}
               </details>
@@ -244,7 +244,7 @@ const programmeView = (slices: ReturnType<typeof slicesOf>): View => ({
   ),
 });
 
-const reportedText = (drill: Drill) => (drill.daysExpected ? `${drill.daysReported} of ${drill.daysExpected}` : "Not Applicable");
+const reportedText = (drill: Drill) => (drill.daysExpected ? `${drill.daysReported} of ${plural(drill.daysExpected, "working day")}` : "Not Applicable");
 
 function weekViews({ drill, colours, here, programmeLink, focus }: {
   drill: Drill;
@@ -312,7 +312,7 @@ function monthViews({ drill, colours, person, activities, schedule, today, progr
       summary: reportedText(drill),
       preview: (
         <>
-          <span className="view-card-big num">{reportedText(drill)}</span>
+          <span className="view-card-big num">{drill.daysExpected ? <>{drill.daysReported} of {drill.daysExpected} <small>{drill.daysExpected === 1 ? "working day" : "working days"}</small></> : "Not Applicable"}</span>
           {drill.daysExpected ? <span className="meter"><i style={{ width: `${(drill.daysReported / drill.daysExpected) * 100}%` }} /></span> : null}
         </>
       ),

@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { hours } from "@/lib/format";
+import { hours, plural } from "@/lib/format";
 import type { PersonFigures } from "@/lib/reporting/analytics";
 import { Avatar } from "../Avatar";
 import { ClickRow } from "../ui/ClickRow";
@@ -66,7 +66,7 @@ export function MemberTable({ rows, showTeam, more, programme, sorting }: {
                     {p.scheduledDays ? (
                       <span className="coverage-cell">
                         <span className="meter" aria-hidden="true"><i style={{ width: `${(p.reportedScheduledDays / p.scheduledDays) * 100}%` }} /></span>
-                        <span className="num">{p.reportedScheduledDays} of {p.scheduledDays} days</span>
+                        <span className="num">{p.reportedScheduledDays} of {plural(p.scheduledDays, "working day")}</span>
                       </span>
                     ) : <span className="muted">Not Applicable</span>}
                   </td>
